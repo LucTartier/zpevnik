@@ -1,1433 +1,938 @@
-<!-- Carnet de chants — version 1.3 — généré le 2026-12-24 à 20:03 UTC -->
 <!DOCTYPE html>
-<html lang="fr" class="h-full">
+<html lang="cs" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Carnet de chants</title>
+    <title>Zpěvník na kytaru</title>
     <link rel="icon" type="image/png" href="favicon.png">
-    <style>
-    .chord-interactive {
-        display: inline-block;
-        font-weight: 700;
-        color: #d97706;
-        background-color: rgba(254, 243, 199, 0.6);
-        padding: 0 0.2rem;
-        margin: 0 -0.2rem;
-        border-radius: 0.25rem;
-        position: relative;
-        cursor: pointer;
-        box-shadow: inset 0 -2px 0 #f59e0b;
-        line-height: 1.25;
-        vertical-align: top;
-    }
-    .dark .chord-interactive {
-        color: #fbbf24;
-        background-color: rgba(120, 53, 15, 0.5);
-        box-shadow: inset 0 -2px 0 #d97706;
-    }
-
-    .chord-tooltip {
-        visibility: hidden;
-        position: absolute;
-        z-index: 100;
-        bottom: 125%;
-        left: 20%;
-        transform: translateX(-15%);
-        background-color: white;
-        color: #1e293b;
-        border: 1px solid #cbd5e1;
-        padding: 0.5rem;
-        border-radius: 0.75rem;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
-        opacity: 0;
-        transition: opacity 0.2s ease-in-out;
-        pointer-events: none;
-        width: 120px;
-    }
-    .chord-interactive.tooltip-below .chord-tooltip {
-        bottom: auto;
-        top: 135%;
-    }
-
-    .dark .chord-tooltip {
-        background-color: #1e293b;
-        color: #f1f5f9;
-        border-color: #475569;
-    }
-    .chord-interactive:hover .chord-tooltip {
-        visibility: visible;
-        opacity: 1;
-    }
-
-    .chord-card {
-        position: relative;
-    }
-    .variant-selector {
-        visibility: hidden;
-        position: absolute;
-        top: 5px;
-        right: 5px;
-        background: rgba(255, 255, 255, 0.95);
-        border: 1px solid #cbd5e1;
-        border-radius: 0.5rem;
-        padding: 0.25rem;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
-        z-index: 50;
-        opacity: 0;
-        transition: opacity 0.2s;
-    }
-    .dark .variant-selector {
-        background: rgba(30, 41, 59, 0.95);
-        border-color: #475569;
-    }
-    .chord-card:hover .variant-selector {
-        visibility: visible;
-        opacity: 1;
-    }
-
-    .section-header {
-        color: #64748b;
-        font-weight: 700;
-        font-style: italic;
-    }
-    .dark .section-header {
-        color: #94a3b8;
-    }
-
-    @media (max-width: 639px) {
-        #speedBlock.speed-hidden { display: none; }
-    }
-
-    .paste-tip { display: none; }
-    @media (hover: hover) {
-        .paste-wrap:hover .paste-tip { display: block; }
-    }
-
-    .logo-tip { display: none; }
-    @media (hover: hover) and (min-width: 768px) {
-        .logo-wrap.is-online:hover .logo-tip { display: block; }
-    }
-
-    @media (max-width: 767px) {
-        #workspace { flex-direction: column; }
-        #sidebar {
-            width: 100% !important;
-            max-width: 100% !important;
-            max-height: 48vh;
-            border-left: none;
-            border-top: 1px solid rgba(148, 163, 184, 0.35);
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace']
+                    }
+                }
+            }
         }
-    }
+    </script>
+    <style>
+        .song-pre {
+            font-family: 'Fira Code', monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-wrap: anywhere;
+            line-height: 1.5;
+        }
 
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .chord-interactive {
+            display: inline-block;
+            font-weight: 700;
+            color: #d97706;
+            background-color: rgba(254, 243, 199, 0.6);
+            padding: 0 0.2rem;
+            border-radius: 0.25rem;
+            position: relative;
+            cursor: pointer;
+            border-bottom: 2px solid #f59e0b;
+        }
+        .dark .chord-interactive {
+            color: #fbbf24;
+            background-color: rgba(120, 53, 15, 0.5);
+            border-bottom-color: #d97706;
+        }
 
-    pre {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-        white-space: pre-wrap;
-        word-break: break-word;
-    }
+        .chord-tooltip {
+            visibility: hidden;
+            position: absolute;
+            z-index: 100;
+            bottom: 125%;
+            left: 20%;
+            transform: translateX(-15%);
+            background-color: white;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+            pointer-events: none;
+            width: 120px;
+        }
+        .chord-interactive.tooltip-below .chord-tooltip {
+            bottom: auto;
+            top: 135%;
+        }
 
-    .song-line-pair {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-start;
-        margin-bottom: 0.2rem;
-    }
+        .dark .chord-tooltip {
+            background-color: #1e293b;
+            color: #f1f5f9;
+            border-color: #475569;
+        }
+        .chord-interactive:hover .chord-tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
 
-    .song-line-single {
-        white-space: pre-wrap;
-        word-break: break-word;
-        margin-bottom: 0.15rem;
-    }
+        .chord-card {
+            position: relative;
+        }
+        .variant-selector {
+            visibility: hidden;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            padding: 0.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            z-index: 50;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .dark .variant-selector {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: #475569;
+        }
+        .chord-card:hover .variant-selector {
+            visibility: visible;
+            opacity: 1;
+        }
 
-    .song-chunk {
-        display: inline-flex;
-        flex-direction: column;
-        white-space: pre;
-    }
+        .section-header {
+            color: #64748b;
+            font-weight: 700;
+            font-style: italic;
+        }
+        .dark .section-header {
+            color: #94a3b8;
+        }
 
-    .song-chunk .chord-row {
-        min-height: 1.25em;
-        line-height: 1.25;
-    }
+        @media (max-width: 639px) {
+            #speedBlock.speed-hidden { display: none; }
+        }
 
-    .song-chunk .lyric-row {
-        min-height: 1.25em;
-        line-height: 1.25;
-    }
-    .song-chunk .chord-row,
-    .song-chunk .lyric-row {
-        display: block;
-        height: 1.25em;
-    }
+        .paste-tip { display: none; }
+        @media (hover: hover) {
+            .paste-wrap:hover .paste-tip { display: block; }
+        }
+
+        .logo-tip { display: none; }
+        @media (hover: hover) and (min-width: 768px) {
+            .logo-wrap.is-online:hover .logo-tip { display: block; }
+        }
+
+        @media (max-width: 767px) {
+            #workspace { flex-direction: column; }
+            #sidebar {
+                width: 100% !important;
+                max-width: 100% !important;
+                max-height: 48vh;
+                border-left: none;
+                border-top: 1px solid rgba(148, 163, 184, 0.35);
+            }
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
     </style>
-    <!-- Utilitaires Tailwind précompilés (aucun appel externe) -->
-    <style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.bottom-3{bottom:0.75rem}.bottom-full{bottom:100%}.left-0{left:0px}.right-0{right:0px}.right-3{right:0.75rem}.top-0\.5{top:0.125rem}.top-full{top:100%}.z-10{z-index:10}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.mr-2{margin-right:0.5rem}.mt-2{margin-top:0.5rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.contents{display:contents}.hidden{display:none}.h-16{height:4rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-full{height:100%}.min-h-0{min-height:0px}.w-16{width:4rem}.w-20{width:5rem}.w-4{width:1rem}.w-40{width:10rem}.w-5{width:1.25rem}.w-56{width:14rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-full{width:100%}.min-w-0{min-width:0px}.min-w-\[1\.5rem\]{min-width:1.5rem}.max-w-3xl{max-width:48rem}.max-w-4xl{max-width:56rem}.max-w-full{max-width:100%}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.resize-none{resize:none}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.content-start{align-content:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-items-center{justify-items:center}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.gap-x-2{column-gap:0.5rem}.gap-y-2{row-gap:0.5rem}.space-x-1 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.25rem * var(--tw-space-x-reverse));margin-left:calc(0.25rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.375rem * var(--tw-space-x-reverse));margin-left:calc(0.375rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-2 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.5rem * var(--tw-space-x-reverse));margin-left:calc(0.5rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-3 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.75rem * var(--tw-space-x-reverse));margin-left:calc(0.75rem * calc(1 - var(--tw-space-x-reverse)))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.overscroll-contain{overscroll-behavior:contain}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-l{border-left-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-amber-400{--tw-border-opacity:1;border-color:rgb(251 191 36 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900\/50{background-color:rgb(15 23 42 / 0.5)}.bg-violet-500{--tw-bg-opacity:1;background-color:rgb(139 92 246 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.p-0\.5{padding:0.125rem}.p-1{padding:0.25rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-0{padding-left:0px;padding-right:0px}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-16{padding-top:4rem;padding-bottom:4rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-20{padding-top:5rem;padding-bottom:5rem}.pl-2{padding-left:0.5rem}.pr-0{padding-right:0px}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace}.font-sans{font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"}.text-\[10px\]{font-size:10px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-normal{font-weight:400}.font-semibold{font-weight:600}.italic{font-style:italic}.leading-snug{line-height:1.375}.tracking-tight{letter-spacing:-0.025em}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-amber-500{--tw-text-opacity:1;color:rgb(245 158 11 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-amber-500{accent-color:#f59e0b}.opacity-50{opacity:0.5}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.duration-300{transition-duration:300ms}.ease-in-out{transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1)}.hover\:bg-amber-500:hover{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-600:hover{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-700:hover{--tw-bg-opacity:1;background-color:rgb(180 83 9 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-600:hover{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-600:hover{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-300:hover{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}.hover\:bg-violet-600:hover{--tw-bg-opacity:1;background-color:rgb(124 58 237 / var(--tw-bg-opacity, 1))}.hover\:text-amber-700:hover{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.dark\:block:is(.dark *){display:block}.dark\:hidden:is(.dark *){display:none}.dark\:border-amber-500:is(.dark *){--tw-border-opacity:1;border-color:rgb(245 158 11 / var(--tw-border-opacity, 1))}.dark\:border-slate-600:is(.dark *){--tw-border-opacity:1;border-color:rgb(71 85 105 / var(--tw-border-opacity, 1))}.dark\:border-slate-700:is(.dark *){--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.dark\:border-slate-700\/50:is(.dark *){border-color:rgb(51 65 85 / 0.5)}.dark\:bg-slate-100:is(.dark *){--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-600:is(.dark *){--tw-bg-opacity:1;background-color:rgb(71 85 105 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-700:is(.dark *){--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-700\/50:is(.dark *){background-color:rgb(51 65 85 / 0.5)}.dark\:bg-slate-700\/60:is(.dark *){background-color:rgb(51 65 85 / 0.6)}.dark\:bg-slate-800:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-800\/50:is(.dark *){background-color:rgb(30 41 59 / 0.5)}.dark\:bg-slate-800\/80:is(.dark *){background-color:rgb(30 41 59 / 0.8)}.dark\:bg-slate-900:is(.dark *){--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.dark\:text-amber-400:is(.dark *){--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.dark\:text-slate-100:is(.dark *){--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.dark\:text-slate-300:is(.dark *){--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.dark\:text-slate-400:is(.dark *){--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.dark\:text-slate-500:is(.dark *){--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.dark\:text-slate-900:is(.dark *){--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.dark\:hover\:bg-slate-600:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(71 85 105 / var(--tw-bg-opacity, 1))}.dark\:hover\:bg-slate-700:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.dark\:hover\:text-amber-300:hover:is(.dark *){--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:w-64{width:16rem}.sm\:p-6{padding:1.5rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-3{padding-top:0.75rem;padding-bottom:0.75rem}}@media (min-width: 768px){.md\:p-10{padding:2.5rem}}</style>
 </head>
-<body class="h-full bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 flex flex-col font-sans antialiased overflow-hidden">
-<!-- Header Navigation -->
-<header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-3 py-2 sm:px-6 sm:py-3 shrink-0 shadow-sm flex flex-wrap items-center gap-x-2 gap-y-2">
-    <div class="contents">
-        <div class="flex items-center space-x-3 min-w-0">
-            <span id="logoWrap" class="logo-wrap relative z-50 inline-flex shrink-0">
-            <a id="logoLink" data-zip="Chansons.zip" data-label="Télécharger les chansons zippées" class="bg-amber-500 text-white p-2 rounded-xl shadow-md transition">
-                <svg id="logoMusicSvg" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-                </svg>
-                <svg id="logoDownloadSvg" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-                </svg>
-            </a>
-            <span class="logo-tip pointer-events-none absolute top-full left-0 mt-2 w-56 px-3 py-2 rounded-lg bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900 text-xs font-normal leading-snug shadow-lg">
-                Vous pouvez télécharger les chansons zippées en cliquant ici.
-            </span>
-            </span>
-            <div class="min-w-0">
-                <h1 id="songTitle" class="text-lg font-bold tracking-tight truncate">Songbook Guitare</h1>
-                <p id="songArtist" class="text-xs text-slate-500 dark:text-slate-400 truncate">Artiste inconnu</p>
-                <select id="songSelect" onchange="selectSong(this.value)" class="hidden w-40 sm:w-64 max-w-full text-sm font-bold bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-600 cursor-pointer" title="Choisir une chanson"></select>
+<body class="h-full bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200 flex flex-col overflow-hidden">
+
+    <!-- Header Navigation -->
+    <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-3 py-2 sm:px-6 sm:py-3 shrink-0 shadow-sm flex flex-wrap items-center gap-x-2 gap-y-2">
+        <div class="contents">
+            <div class="flex items-center space-x-3 min-w-0">
+                <span id="logoWrap" class="logo-wrap relative z-50 inline-flex shrink-0">
+                <a id="logoLink" data-zip="zpevnik.zip" data-label="Stáhnout písničky v zipu" class="bg-amber-500 text-white p-2 rounded-xl shadow-md transition">
+                    <svg id="logoMusicSvg" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                    </svg>
+                    <svg id="logoDownloadSvg" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                    </svg>
+                </a>
+                <span class="logo-tip pointer-events-none absolute top-full left-0 mt-2 w-56 px-3 py-2 rounded-lg bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900 text-xs font-normal leading-snug shadow-lg">
+                    Kliknutím sem si můžete stáhnout písničky v zipu.
+                </span>
+                </span>
+                <div class="min-w-0">
+                    <h1 id="songTitle" class="text-lg font-bold tracking-tight truncate">Zpěvník na kytaru</h1>
+                    <p id="songArtist" class="text-xs text-slate-500 dark:text-slate-400 truncate">Neznámý interpreta</p>
+                    <select id="songSelect" onchange="selectSong(this.value)" class="hidden w-40 sm:w-64 max-w-full text-sm font-bold bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-600 cursor-pointer" title="Vybrat písničku"></select>
+                </div>
+            </div>
+            <!-- Notation glissante B / Si / H -->
+            <div class="flex items-center select-none">
+                <span class="hidden sm:inline mr-2 text-xs text-slate-500">Notace:</span>
+                <div class="inline-flex items-center bg-slate-100 dark:bg-slate-700 p-0.5 rounded-full text-xs font-bold cursor-pointer relative">
+                    <span id="labelB" onclick="selectNotation('en')" class="px-2.5 py-0.5 z-10 text-amber-600 dark:text-amber-400 transition-colors">B</span>
+                    <span id="labelSi" onclick="selectNotation('fr')" class="px-2.5 py-0.5 z-10 text-slate-500 transition-colors">Si</span>
+                    <span id="labelH" onclick="selectNotation('cz')" class="px-2.5 py-0.5 z-10 text-slate-500 transition-colors">H</span>
+                    <div id="sliderThumb" class="absolute top-0.5 h-5 bg-white dark:bg-slate-600 rounded-full shadow-md transition-all duration-200" style="left: 2px; width: 24px;"></div>
+                </div>
             </div>
         </div>
-        <!-- Notation glissante B / Si / H -->
-        <div class="flex items-center select-none">
-            <span class="hidden sm:inline mr-2 text-xs text-slate-500">Notation :</span>
-            <div class="inline-flex items-center bg-slate-100 dark:bg-slate-700 p-0.5 rounded-full text-xs font-bold cursor-pointer relative">
-                <span id="labelB" onclick="selectNotation('en')" class="px-2.5 py-0.5 z-10 text-amber-600 dark:text-amber-400 transition-colors">B</span>
-                <span id="labelSi" onclick="selectNotation('fr')" class="px-2.5 py-0.5 z-10 text-slate-500 transition-colors">Si</span>
-                <span id="labelH" onclick="selectNotation('cz')" class="px-2.5 py-0.5 z-10 text-slate-500 transition-colors">H</span>
-                <div id="sliderThumb" class="absolute top-0.5 h-5 bg-white dark:bg-slate-600 rounded-full shadow-md transition-all duration-200" style="left: 2px; width: 24px;"></div>
+
+        <!-- Contrôles de lecture (remontés en haut, compacts pour petits écrans) -->
+        <div class="contents">
+
+            <button id="saveBtn" onclick="saveCurrentSong()" class="hidden items-center justify-center p-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl shadow-sm transition" title="Uložit upravený text">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+                    <polyline points="17 21 17 13 7 13 7 21"/>
+                    <polyline points="7 3 7 8 15 8"/>
+                </svg>
+            </button>
+
+            <div class="flex items-center bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl" title="Transposer (demi-tons)">
+                <span class="text-xs font-semibold pl-2 pr-0 text-slate-600 dark:text-slate-300">#/b</span>
+                <button onclick="transpose(-1)" class="w-7 h-7 flex items-center justify-center bg-white dark:bg-slate-600 rounded-lg shadow-sm font-bold transition">-</button>
+                <span id="transpositionValue" class="text-xs font-mono font-bold min-w-[1.5rem] px-0 text-center">0</span>
+                <button onclick="transpose(1)" class="w-7 h-7 flex items-center justify-center bg-white dark:bg-slate-600 rounded-lg shadow-sm font-bold transition">+</button>
             </div>
-        </div>
-    </div>
 
-    <!-- Contrôles de lecture (remontés en haut, compacts pour petits écrans) -->
-    <div class="contents">
+            <div class="flex items-center space-x-1 bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl" title="Velikost textu">
+                <button onclick="changeFontSize(-2)" class="px-2 py-1 bg-white dark:bg-slate-600 rounded-lg text-xs font-bold shadow-sm">A-</button>
+                <button onclick="changeFontSize(2)" class="px-2 py-1 bg-white dark:bg-slate-600 rounded-lg text-xs font-bold shadow-sm">A+</button>
+            </div>
 
-        <button id="saveBtn" onclick="saveCurrentSong()" class="hidden items-center justify-center p-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl shadow-sm transition" title="Enregistrer le texte modifié">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
-                <polyline points="17 21 17 13 7 13 7 21"/>
-                <polyline points="7 3 7 8 15 8"/>
-            </svg>
-        </button>
-
-        <div class="flex items-center bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl" title="Transposer (demi-tons)">
-            <span class="text-xs font-semibold pl-2 pr-0 text-slate-600 dark:text-slate-300">#/b</span>
-            <button onclick="transpose(-1)" class="w-7 h-7 flex items-center justify-center bg-white dark:bg-slate-600 rounded-lg shadow-sm font-bold transition">-</button>
-            <span id="transpositionValue" class="text-xs font-mono font-bold min-w-[1.5rem] px-0 text-center">0</span>
-            <button onclick="transpose(1)" class="w-7 h-7 flex items-center justify-center bg-white dark:bg-slate-600 rounded-lg shadow-sm font-bold transition">+</button>
-        </div>
-
-        <div class="flex items-center space-x-1 bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl" title="Taille du texte">
-            <button onclick="changeFontSize(-2)" class="px-2 py-1 bg-white dark:bg-slate-600 rounded-lg text-xs font-bold shadow-sm">A-</button>
-            <button onclick="changeFontSize(2)" class="px-2 py-1 bg-white dark:bg-slate-600 rounded-lg text-xs font-bold shadow-sm">A+</button>
-        </div>
-
-        <div class="flex items-center space-x-1">
-            <button id="speedMinus" onclick="changeSpeed(-1)" class="w-7 h-7 flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-bold shadow-sm transition" title="Ralentir" aria-label="Ralentir">-</button>
-            <button id="scrollToggle" onclick="toggleAutoScroll()" class="flex items-center space-x-1.5 px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition" title="Défilement" aria-label="Défilement">
+            <button id="scrollToggle" onclick="toggleAutoScroll()" class="flex items-center space-x-1.5 px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition" title="Rolování" aria-label="Rolování">
                 <svg id="scrollIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
             </button>
-            <button id="speedPlus" onclick="changeSpeed(1)" class="w-7 h-7 flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-bold shadow-sm transition" title="Accélérer" aria-label="Accélérer">+</button>
-        </div>
 
-        <div id="speedBlock" class="flex items-center space-x-2 bg-slate-100 dark:bg-slate-700/60 px-3 py-1.5 rounded-xl">
-            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Vitesse</span>
-            <input type="range" id="scrollSpeed" min="0.5" max="4" step="0.5" value="1" class="w-40 accent-amber-500 cursor-pointer">
+            <div id="speedBlock" class="flex items-center space-x-2 bg-slate-100 dark:bg-slate-700/60 px-3 py-1.5 rounded-xl">
+                <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Rychlost</span>
+                <input type="range" id="scrollSpeed" min="0.5" max="4" step="0.5" value="1" class="w-20 accent-amber-500 cursor-pointer">
+            </div>
         </div>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <div id="workspace" class="flex-1 flex overflow-hidden min-h-0">
+
+        <!-- Left Panel: Lyrics & Chords View -->
+        <main id="mainContainer" class="flex-1 flex flex-col min-h-0 min-w-0 bg-white dark:bg-slate-800/50 relative border-r border-slate-200 dark:border-slate-700 transition-all duration-300">
+
+            <!-- Song Text Display Area -->
+            <div id="songContainer" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 md:p-10 select-none">
+                <div class="max-w-3xl mx-auto text-slate-400 dark:text-slate-500 text-center py-20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                    </svg>
+                    <p class="text-lg font-semibold font-sans mb-1">Není vybrána žádná písnička</p>
+                    <p class="text-sm font-sans mb-1">Klikněte na <b>"Otevřít složku"</b> nebo <b>"Online"</b> nebo vložte soubor .txt.</p>
+                    <p class="text-sm font-sans mb-1"><b>"Mezerník"</b> pro spuštění/zastavení rolování a <b>"Enter"</b> pro zrychlení/návrat.</p>
+                    <p class="text-sm font-sans"><a href="index.html" download="Zpevnik_kytara.html" class="text-amber-600 dark:text-amber-400 underline hover:text-amber-700 dark:hover:text-amber-300">Kliknutím na tento odkaz stáhnete soubor Zpevnik_kytara.html .</a></p>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Right Panel: Dynamic Guitar Chord Fingerings -->
+        <aside id="sidebar" style="width: 20rem; max-width: 70vw;" class="bg-white dark:bg-slate-800 flex flex-col shrink-0 min-h-0 min-w-0 border-l border-slate-200 dark:border-slate-700 shadow-lg transition-all duration-300">
+            <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50 dark:bg-slate-800/80 flex items-center gap-2">
+                <div class="flex items-center space-x-1">
+                    <button onclick="setChordColumns(1)" id="colBtn1" class="px-2 py-0.5 rounded text-xs font-bold text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">1</button>
+                    <button onclick="setChordColumns(2)" id="colBtn2" class="px-2 py-0.5 rounded text-xs font-bold bg-amber-500 text-white">2</button>
+                    <button onclick="setChordColumns(3)" id="colBtn3" class="px-2 py-0.5 rounded text-xs font-bold text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">3</button>
+                </div>
+                <span class="text-xs text-slate-500">Sloupec/Sloupce</span>
+            </div>
+            
+            <div id="chordDiagramsContainer" class="flex-1 overflow-y-auto p-3 grid gap-3 justify-items-center content-start" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                <div class="text-center py-16 text-slate-400 dark:text-slate-500 text-xs" style="grid-column: 1 / -1;">
+                    Zde se zobrazí kytarové diagramy akordů.
+                </div>
+            </div>
+        </aside>
+
     </div>
-</header>
 
-<!-- Main Workspace Layout -->
-<div id="workspace" class="flex-1 flex overflow-hidden min-h-0">
-
-    <!-- Left Panel: Lyrics & Chords View -->
-    <main id="mainContainer" class="flex-1 flex flex-col min-h-0 min-w-0 bg-white dark:bg-slate-800/50 relative border-r border-slate-200 dark:border-slate-700 transition-all duration-300">
-
-        <!-- Song Text Display Area -->
-        <div id="songContainer" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 md:p-10 select-none">
-            <div class="max-w-3xl mx-auto text-slate-400 dark:text-slate-500 text-center py-20">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-                </svg>
-                <p class="text-lg font-semibold font-sans mb-1">Aucune chanson sélectionnée</p>
-                <p class="text-sm font-sans mb-1">Cliquer sur <b>"Ouvrir Dossier"</b> ou <b>"En ligne"</b> ou coller votre fichier.txt.</p>
-                <p class="text-sm font-sans mb-1"><b>"Espace"</b> pour Défiler/Arrêter et <b>"Entrée"</b> pour Accélérer/Revenir.</p>
-                <p class="text-sm font-sans"><a href="index.html" download="Songbook_Guitare.html" class="text-amber-600 dark:text-amber-400 underline hover:text-amber-700 dark:hover:text-amber-300">Cliquer ce lien pour télécharger Songbook Guitare.</a></p>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- Right Panel: Dynamic Guitar Chord Fingerings -->
-    <aside id="sidebar" style="width: 20rem; max-width: 70vw;" class="bg-white dark:bg-slate-800 flex flex-col shrink-0 min-h-0 min-w-0 border-l border-slate-200 dark:border-slate-700 shadow-lg transition-all duration-300">
-        <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50 dark:bg-slate-800/80 flex flex-wrap items-center gap-2">
-            <div class="flex items-center space-x-1">
-                <button onclick="setChordColumns(1)" id="colBtn1" class="px-2 py-0.5 rounded text-xs font-bold text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">1</button>
-                <button onclick="setChordColumns(2)" id="colBtn2" class="px-2 py-0.5 rounded text-xs font-bold bg-amber-500 text-white">2</button>
-                <button onclick="setChordColumns(3)" id="colBtn3" class="px-2 py-0.5 rounded text-xs font-bold text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">3</button>
-            </div>
-            <span class="text-xs text-slate-500">Colonne(s)</span>
-            <button onclick="openChordsWindow()" class="px-2 py-0.5 rounded text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition" title="Ouvrir la table des accords dans une autre fenêtre">Accords</button>
-        </div>
-        
-        <div id="chordDiagramsContainer" class="flex-1 overflow-y-auto p-3 grid gap-3 justify-items-center content-start" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
-            <div class="text-center py-16 text-slate-400 dark:text-slate-500 text-xs" style="grid-column: 1 / -1;">
-                Les diagrammes de guitare s'afficheront ici.
-            </div>
-        </div>
-    </aside>
-
-</div>
-
-<!-- Zone du bas : chargement, panneau accords, thème (repliable) -->
-<footer id="bottomBar" class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-3 py-2 sm:px-6 shrink-0 flex items-center flex-wrap gap-2 shadow-lg">
-    <button id="pickFolderBtn" class="flex items-center justify-center p-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl shadow-sm transition" title="Ouvrir Dossier" aria-label="Ouvrir Dossier">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-        </svg>
-    </button>
-    <button id="onlineFolderBtn" onclick="loadOnlineSongs()" class="flex items-center space-x-1.5 px-3.5 py-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl text-xs font-semibold shadow-sm transition" title="Charger les chansons .txt du dossier de cette page (via index.json, ou automatiquement sur GitHub Pages)">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"/>
-            <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>
-        </svg>
-        <span>En ligne</span>
-    </button>
-    <button id="syncBtn" onclick="syncPressed()" class="flex items-center justify-center p-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl shadow-sm transition" title="Synchroniser avec un groupe" aria-label="Synchroniser avec un groupe">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12A9 9 0 0 1 18.5 5.8L21 8M21 3v5h-5M3 21v-5h5"/>
-        </svg>
-    </button>
-    <button id="ghKeyBtn" onclick="toggleGithubAuth()" class="flex items-center justify-center p-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl shadow-sm transition" title="S'identifier sur GitHub" aria-label="S'identifier sur GitHub">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="7.5" cy="15.5" r="5.5"/>
-            <path d="M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>
-            <path id="ghKeyBar" d="M3 3l18 18"/>
-        </svg>
-    </button>
-    <span class="paste-wrap relative z-50 inline-flex">
-        <button id="pasteBtn" onclick="pasteFromClipboard()" class="flex items-center justify-center p-2 bg-violet-500 hover:bg-violet-600 text-white rounded-xl shadow-sm transition" aria-label="Coller">
+    <!-- Zone du bas : chargement, panneau accords, thème (repliable) -->
+    <footer id="bottomBar" class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-3 py-2 sm:px-6 shrink-0 flex items-center flex-wrap gap-2 shadow-lg">
+        <button id="pickFolderBtn" class="flex items-center space-x-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+            </svg>
+            <span>Otevřít složku</span>
+        </button>
+        <button id="onlineFolderBtn" onclick="loadOnlineSongs()" class="flex items-center space-x-1.5 px-3.5 py-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl text-xs font-semibold shadow-sm transition" title="Načíst písničky .txt z adresáře této stránky (přes index.json nebo automaticky na GitHub Pages)">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/>
-                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>
+            </svg>
+            <span>Online</span>
+        </button>
+        <span class="paste-wrap relative z-50 inline-flex">
+            <button id="pasteBtn" onclick="pasteFromClipboard()" class="flex items-center justify-center p-2 bg-violet-500 hover:bg-violet-600 text-white rounded-xl shadow-sm transition" aria-label="Vložit">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/>
+                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                </svg>
+            </button>
+            <span class="paste-tip pointer-events-none absolute bottom-full right-0 mb-2 w-56 px-3 py-2 rounded-lg bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900 text-xs font-normal leading-snug shadow-lg">
+                Vložit text ze schránky. Pro správný výběr písniček použijte doplněk Firefoxu „Absolute Right Click &amp; Copy“.
+            </span>
+        </span>
+        <input type="file" id="fallbackFileInput" multiple accept=".txt" class="hidden">
+
+        <button id="toggleSidebarBtn" onclick="toggleSidebar()" class="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-xl text-xs font-semibold transition" title="Skrýt/Zobrazit panel akordů">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span id="sidebarBtnText">Skrýt akordy</span>
+        </button>
+
+        <button id="themeToggle" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition" title="Změnit motiv">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 block dark:hidden text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
             </svg>
         </button>
-        <span class="paste-tip pointer-events-none absolute bottom-full right-0 mb-2 w-56 px-3 py-2 rounded-lg bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900 text-xs font-normal leading-snug shadow-lg">
-            Coller le texte du presse-papiers. Pour bien sélectionner des chansons, utilisez l'extension Firefox « Absolute Right Click &amp; Copy ».
-        </span>
-    </span>
-    <input type="file" id="fallbackFileInput" multiple accept=".txt" class="hidden">
 
-    <button id="toggleSidebarBtn" onclick="toggleSidebar()" class="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-xl text-xs font-semibold transition" title="Masquer/Afficher le panneau des accords">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-        <span id="sidebarBtnText">Masquer accords</span>
-    </button>
+        <button id="fullScreenBtn" onclick="toggleFullScreen()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition" title="Celá obrazovka">
+            <svg id="fsExpand" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" />
+            </svg>
+            <svg id="fsCompress" class="hidden h-4 w-4 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 3v5H3M21 8h-5V3M16 21v-5h5M3 16h5v5" />
+            </svg>
+        </button>
+    </footer>
 
-    <button id="themeToggle" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition" title="Changer de thème">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+    <!-- Bouton flèche : replie/déplie la zone du bas (visible une fois une chanson chargée) -->
+    <button id="bottomBarToggle" onclick="toggleBottomBar()" class="hidden fixed bottom-3 right-3 z-50 p-3 bg-amber-500 hover:bg-amber-600 text-white rounded-full shadow-lg transition" title="Skrýt dolní tlačítka">
+        <svg id="chevronUp" class="hidden h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
         </svg>
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 block dark:hidden text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-        </svg>
-    </button>
-
-    <button id="fullScreenBtn" onclick="toggleFullScreen()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition" title="Plein écran">
-        <svg id="fsExpand" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" />
-        </svg>
-        <svg id="fsCompress" class="hidden h-4 w-4 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 3v5H3M21 8h-5V3M16 21v-5h5M3 16h5v5" />
+        <svg id="chevronDown" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
         </svg>
     </button>
 
-    <button id="editBtn" onclick="toggleEditMode()" class="hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition" title="Editer">
-        <svg id="editIcon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-        </svg>
-    </button>
-</footer>
-
-<!-- Bouton flèche : replie/déplie la zone du bas (visible une fois une chanson chargée) -->
-<button id="bottomBarToggle" onclick="toggleBottomBar()" class="hidden fixed bottom-3 right-3 z-50 p-3 bg-amber-500 hover:bg-amber-600 text-white rounded-full shadow-lg transition" title="Masquer les boutons du bas">
-    <svg id="chevronUp" class="hidden h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
-    </svg>
-    <svg id="chevronDown" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-    </svg>
-</button>
-
-<!-- Message Modal -->
-<div id="messageModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 text-center">
-        <h3 id="modalTitle" class="font-bold text-lg mb-2">Information</h3>
-        <p id="modalMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-6"></p>
-        <button onclick="closeModal()" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-semibold text-sm transition">OK</button>
-    </div>
-</div>
-<!-- Boîte de confirmation intégrée à la page (la boîte native se bloque en plein écran) -->
-<div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 text-center">
-        <h3 id="confirmTitle" class="font-bold text-lg mb-2">Confirmation</h3>
-        <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-6"></p>
-        <div class="flex gap-2">
-            <button id="confirmCancel" class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 rounded-xl font-semibold text-sm transition">Annuler</button>
-            <button id="confirmOk" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-semibold text-sm transition">OK</button>
+    <!-- Message Modal -->
+    <div id="messageModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 text-center">
+            <h3 id="modalTitle" class="font-bold text-lg mb-2">Informace</h3>
+            <p id="modalMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-6"></p>
+            <button onclick="closeModal()" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-semibold text-sm transition">OK</button>
         </div>
     </div>
-</div>
-<!-- Application Script -->
-<script>
-    let songsDatabase = [];
-    let currentSong = null;
-    let transpositionOffset = 0;
-    let currentFontSize = 16;
-    let isSidebarVisible = true;
-    let chordColumns = 2;
-    let isAutoScrolling = false;
-    let autoScrollInterval = null;
-    let notationMode = 'en';
-    let isEditing = false;
 
-    let chordVariantSelections = {};
+    <!-- Application Script -->
+    <script>
+        let songsDatabase = [];
+        let currentSong = null;
+        let transpositionOffset = 0;
+        let currentFontSize = 16;
+        let isSidebarVisible = true;
+        let chordColumns = 2;
+        let isAutoScrolling = false;
+        let autoScrollInterval = null;
+        let notationMode = 'en';
 
-    const songContainer = document.getElementById('songContainer');
-    const songTitleEl = document.getElementById('songTitle');
-    const songArtistEl = document.getElementById('songArtist');
-    const transValEl = document.getElementById('transpositionValue');
-    const chordDiagramsContainer = document.getElementById('chordDiagramsContainer');
-    const scrollSpeedInput = document.getElementById('scrollSpeed');
-    const scrollToggleBtn = document.getElementById('scrollToggle');
-    const scrollIcon = document.getElementById('scrollIcon');
-    const speedBlock = document.getElementById('speedBlock');
-    const ICON_PLAY = '<path d="M8 5v14l11-7z"/>';
-    const ICON_PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
-    const pickFolderBtn = document.getElementById('pickFolderBtn');
-    const fallbackFileInput = document.getElementById('fallbackFileInput');
-    const sidebar = document.getElementById('sidebar');
-    const sidebarBtnText = document.getElementById('sidebarBtnText');
-    const sliderThumb = document.getElementById('sliderThumb');
-    const labelB = document.getElementById('labelB');
-    const labelH = document.getElementById('labelH');
-    const labelSi = document.getElementById('labelSi');
-    const saveBtn = document.getElementById('saveBtn');
-    const songSelect = document.getElementById('songSelect');
-    const onlineFolderBtn = document.getElementById('onlineFolderBtn');
-    const bottomBar = document.getElementById('bottomBar');
-    const bottomBarToggle = document.getElementById('bottomBarToggle');
-    const chevronUp = document.getElementById('chevronUp');
-    const chevronDown = document.getElementById('chevronDown');
-    const fullScreenBtn = document.getElementById('fullScreenBtn');
-    const fsExpand = document.getElementById('fsExpand');
-    const fsCompress = document.getElementById('fsCompress');
-    const editBtn = document.getElementById('editBtn');
-    const editIcon = document.getElementById('editIcon');
+        let chordVariantSelections = {};
 
-    function esc(s) {
-        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    }
+        const songContainer = document.getElementById('songContainer');
+        const songTitleEl = document.getElementById('songTitle');
+        const songArtistEl = document.getElementById('songArtist');
+        const transValEl = document.getElementById('transpositionValue');
+        const chordDiagramsContainer = document.getElementById('chordDiagramsContainer');
+        const scrollSpeedInput = document.getElementById('scrollSpeed');
+        const scrollToggleBtn = document.getElementById('scrollToggle');
+        const scrollIcon = document.getElementById('scrollIcon');
+        const speedBlock = document.getElementById('speedBlock');
+        const ICON_PLAY = '<path d="M8 5v14l11-7z"/>';
+        const ICON_PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+        const pickFolderBtn = document.getElementById('pickFolderBtn');
+        const fallbackFileInput = document.getElementById('fallbackFileInput');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarBtnText = document.getElementById('sidebarBtnText');
+        const sliderThumb = document.getElementById('sliderThumb');
+        const labelB = document.getElementById('labelB');
+        const labelH = document.getElementById('labelH');
+        const labelSi = document.getElementById('labelSi');
+        const saveBtn = document.getElementById('saveBtn');
+        const songSelect = document.getElementById('songSelect');
+        const onlineFolderBtn = document.getElementById('onlineFolderBtn');
+        const bottomBar = document.getElementById('bottomBar');
+        const bottomBarToggle = document.getElementById('bottomBarToggle');
+        const chevronUp = document.getElementById('chevronUp');
+        const chevronDown = document.getElementById('chevronDown');
+        const fullScreenBtn = document.getElementById('fullScreenBtn');
+        const fsExpand = document.getElementById('fsExpand');
+        const fsCompress = document.getElementById('fsCompress');
 
-    function toggleEditMode() {
-        if (!currentSong) return;
-        isEditing = !isEditing;
+        function esc(s) {
+            return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
 
-        if (isEditing) {
-            editIcon.classList.remove('text-slate-600', 'dark:text-slate-300');
-            editIcon.classList.add('text-amber-500', 'dark:text-amber-400');
-            songContainer.innerHTML = `
-                <textarea id="songEditTextarea" class="w-full h-full max-w-4xl mx-auto block p-4 font-mono bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-amber-400 dark:border-amber-500 rounded-xl focus:outline-none resize-none shadow-inner" style="font-size: ${currentFontSize}px;"></textarea>
-            `;
-            const ta = document.getElementById('songEditTextarea');
-            if (ta) ta.value = currentSong.content;
-        } else {
-            const ta = document.getElementById('songEditTextarea');
-            if (ta) {
-                currentSong.content = ta.value;
-                const dbSong = songsDatabase[currentSong._dbIndex];
-                if (dbSong) dbSong.content = currentSong.content;
+        const NOTE_EN = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+        const FR_MAP = { DO: 'C', RE: 'D', 'RÉ': 'D', MI: 'E', FA: 'F', SOL: 'G', LA: 'A', SI: 'B' };
+        const SECTION_RE = /^\s*\[(Chorus|Verse|Intro|Outro|Bridge|Strophe|Refrain|Instrumental)\]/i;
+        const TAB_RE = /^\s*[eBGDAE]\|/;
+
+        const ROOT_PART = '(SOL|DO|RÉ|RE|MI|FA|LA|SI|[A-H])([#b]?)';
+        const SUFFIX_PART = '((?:maj|min|dim|aug|sus[24]?|add[0-9]*|m|M|[0-9]{1,2}|[#b+\\-]|\\([^)]*\\))*)';
+        const CHORD_RE = new RegExp('^' + ROOT_PART + SUFFIX_PART + '(?:\\/' + ROOT_PART + ')?$', 'i');
+
+        function mod12(n) { return ((n % 12) + 12) % 12; }
+
+        const FR_NAMES = ["Do", "Do#", "Ré", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"];
+
+        function noteName(pc, mode) {
+            pc = mod12(pc);
+            if (mode === 'fr') return FR_NAMES[pc];
+            if (mode === 'cz') {
+                if (pc === 10) return 'B';
+                if (pc === 11) return 'H';
             }
-            editIcon.classList.remove('text-amber-500', 'dark:text-amber-400');
-            editIcon.classList.add('text-slate-600', 'dark:text-slate-300');
+            return NOTE_EN[pc];
+        }
+
+        function letterPc(letter, acc, czech) {
+            const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, H: 11 };
+            let pc;
+            if (letter === 'B') {
+                if (czech) {
+                    return acc === '#' ? 11 : 10;
+                }
+                pc = 11;
+            } else {
+                pc = base[letter];
+            }
+            if (acc === '#') pc += 1;
+            else if (acc === 'b') pc -= 1;
+            return mod12(pc);
+        }
+
+        function rootPc(letter, acc, czech) {
+            if (letter.length > 1) return letterPc(FR_MAP[letter.toUpperCase()] !== undefined ? FR_MAP[letter.toUpperCase()] : letter, acc, false);
+            return letterPc(letter.toUpperCase(), acc, czech);
+        }
+
+        function parseChordToken(tok) {
+            let m = CHORD_RE.exec(tok);
+            let pre = '', post = '';
+            if (!m) {
+                const mm = /^([(\[|:]*)(.*?)([)\]|,.:;!*]*)$/.exec(tok);
+                if (mm && mm[2] && (mm[1] || mm[3])) {
+                    m = CHORD_RE.exec(mm[2]);
+                    pre = mm[1];
+                    post = mm[3];
+                }
+            }
+            if (!m) return null;
+            return { pre, post, rl: m[1], ra: m[2], suffix: m[3], bl: m[4] || null, ba: m[5] || '' };
+        }
+
+        function chordInfo(p, offset, outMode) {
+            const cz = outMode === 'cz';
+            const root = mod12(rootPc(p.rl, p.ra, cz) + offset);
+            const bass = p.bl ? mod12(rootPc(p.bl, p.ba, cz) + offset) : null;
+            const key = noteName(root, 'en') + p.suffix + (bass !== null ? '/' + noteName(bass, 'en') : '');
+            let display;
+            if (offset === 0) {
+                display = p.rl + p.ra + p.suffix + (p.bl ? '/' + p.bl + p.ba : '');
+            } else {
+                display = noteName(root, outMode) + p.suffix + (bass !== null ? '/' + noteName(bass, outMode) : '');
+            }
+            return { key, display };
+        }
+
+        function convertSyntax(p, fromMode, toMode) {
+            const conv = (l, a) => {
+                if (toMode === 'fr') return noteName(rootPc(l, a, fromMode === 'cz'), 'fr');
+                if (l.length > 1) return noteName(rootPc(l, a, false), toMode);
+                if (l !== 'B' && l !== 'H') return l + a;
+                return noteName(letterPc(l, a, fromMode === 'cz'), toMode);
+            };
+            return conv(p.rl, p.ra) + p.suffix + (p.bl ? '/' + conv(p.bl, p.ba) : '');
+        }
+
+        function isChordLine(line) {
+            if (SECTION_RE.test(line)) return false;
+            if (TAB_RE.test(line)) return false;
+            const tokens = line.trim().split(/\s+/);
+            if (tokens.length === 0 || tokens[0] === '') return false;
+            let valid = 0, total = 0;
+            tokens.forEach(t => {
+                if (/^[|\-–—\/\\.:,;()*]+$/.test(t) || /^(x\d+|\d+x)$/i.test(t)) return;
+                total++;
+                if (parseChordToken(t)) valid++;
+            });
+            return valid > 0 && (valid / total) >= 0.5;
+        }
+
+        function mapChordLine(line, fn, escFn) {
+            const parts = line.split(/(\s+)/);
+            let lastIdx = parts.length - 1;
+            while (lastIdx >= 0 && parts[lastIdx] === '') lastIdx--;
+            let shift = 0;
+            let out = '';
+            parts.forEach((p, i) => {
+                if (p === '') return;
+                if (/^\s+$/.test(p)) {
+                    if (i === lastIdx) { out += p; return; }
+                    const newLen = Math.max(1, p.length - shift);
+                    shift += newLen - p.length;
+                    out += ' '.repeat(newLen);
+                    return;
+                }
+                const r = fn(p);
+                if (r) {
+                    shift += r.plain.length - p.length;
+                    out += r.html;
+                } else {
+                    out += escFn(p);
+                }
+            });
+            return out;
+        }
+
+        function mapBracketChords(line, fn, keepBrackets) {
+            let res = '', last = 0, m;
+            const re = /\[([^\]]+)\]/g;
+            while ((m = re.exec(line)) !== null) {
+                res += fn.text(line.slice(last, m.index));
+                const p = parseChordToken(m[1].trim());
+                res += p ? fn.chord(p, m[0]) : fn.text(m[0]);
+                last = re.lastIndex;
+            }
+            res += fn.text(line.slice(last));
+            return res;
+        }
+
+        function detectNotation(content) {
+            let hasH = false, hasFr = false;
+            content.split('\n').forEach(line => {
+                if (SECTION_RE.test(line) || TAB_RE.test(line)) return;
+                const check = p => {
+                    if (!p) return;
+                    if (p.rl === 'H' || p.bl === 'H') hasH = true;
+                    if (p.rl.length > 1 || (p.bl && p.bl.length > 1)) hasFr = true;
+                };
+                if (isChordLine(line)) {
+                    line.trim().split(/\s+/).forEach(t => check(parseChordToken(t)));
+                } else {
+                    const re = /\[([^\]]+)\]/g; let m;
+                    while ((m = re.exec(line)) !== null) check(parseChordToken(m[1].trim()));
+                }
+            });
+            if (hasH) return 'cz';
+            if (hasFr) return 'fr';
+            return 'en';
+        }
+
+        function extractAllChords(content, offset, outMode) {
+            const seen = new Map();
+            const add = p => {
+                if (!p) return;
+                const info = chordInfo(p, offset, outMode);
+                if (!seen.has(info.key)) seen.set(info.key, info);
+            };
+            content.split('\n').forEach(line => {
+                if (SECTION_RE.test(line) || TAB_RE.test(line)) return;
+                if (isChordLine(line)) {
+                    line.trim().split(/\s+/).forEach(t => add(parseChordToken(t)));
+                } else {
+                    const re = /\[([^\]]+)\]/g; let m;
+                    while ((m = re.exec(line)) !== null) add(parseChordToken(m[1].trim()));
+                }
+            });
+            return Array.from(seen.values());
+        }
+
+        function setNotationSlider(mode) {
+            notationMode = mode;
+            const ids = { en: 'labelB', fr: 'labelSi', cz: 'labelH' };
+            const activeId = ids[mode] || 'labelB';
+            [labelB, labelSi, labelH].forEach(el => {
+                el.className = 'px-2.5 py-0.5 z-10 transition-colors ' + (el.id === activeId
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-slate-500');
+            });
+            const active = document.getElementById(activeId);
+            if (active && sliderThumb) {
+                sliderThumb.style.left = active.offsetLeft + 'px';
+                sliderThumb.style.width = active.offsetWidth + 'px';
+            }
+        }
+
+        function selectNotation(mode) {
+            if (currentSong) convertSongNotation(mode);
+            else setNotationSlider(mode);
+        }
+
+        function convertSongNotation(toMode) {
+            if (!currentSong) return;
+            const fromMode = currentSong.notation;
+            if (fromMode !== toMode) {
+                const convTok = tok => {
+                    const p = parseChordToken(tok);
+                    if (!p) return null;
+                    const s = p.pre + convertSyntax(p, fromMode, toMode) + p.post;
+                    return { plain: s, html: s };
+                };
+                const out = currentSong.content.split('\n').map(line => {
+                    if (SECTION_RE.test(line) || TAB_RE.test(line)) return line;
+                    if (isChordLine(line)) return mapChordLine(line, convTok, x => x);
+                    return mapBracketChords(line, {
+                        text: s => s,
+                        chord: (p, orig) => '[' + p.pre + convertSyntax(p, fromMode, toMode) + p.post + ']'
+                    });
+                });
+                currentSong.content = out.join('\n');
+                currentSong.notation = toMode;
+            }
+            setNotationSlider(toMode);
             updateSaveButton();
             renderSongContent();
         }
-    }
 
-    const NOTE_EN = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-    const FR_MAP = { DO: 'C', RE: 'D', 'RÉ': 'D', MI: 'E', FA: 'F', SOL: 'G', LA: 'A', SI: 'B' };
-    const SECTION_RE = /^\s*\[(Chorus|Verse|Intro|Outro|Bridge|Strophe|Refrain|Instrumental)\]/i;
-    const TAB_RE = /^\s*[eBGDAE]\|/;
-
-    const ROOT_PART = '(SOL|DO|RÉ|RE|MI|FA|LA|SI|[A-H])([#b]?)';
-    const SUFFIX_PART = '((?:maj|min|dim|aug|sus[24]?|add[0-9]*|m|M|[0-9]{1,2}|[#b+\\-]|\\([^)]*\\))*)';
-    const CHORD_RE = new RegExp('^' + ROOT_PART + SUFFIX_PART + '(?:\/' + ROOT_PART + ')?$', 'i');
-
-    function mod12(n) { return ((n % 12) + 12) % 12; }
-
-    const FR_NAMES = ["Do", "Do#", "Ré", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"];
-
-    function noteName(pc, mode) {
-        pc = mod12(pc);
-        if (mode === 'fr') return FR_NAMES[pc];
-        if (mode === 'cz') {
-            if (pc === 10) return 'B';
-            if (pc === 11) return 'H';
+        function updateSaveButton() {
+            const dirty = currentSong && currentSong.content !== currentSong.savedContent;
+            saveBtn.classList.toggle('hidden', !dirty);
+            saveBtn.classList.toggle('flex', !!dirty);
         }
-        return NOTE_EN[pc];
-    }
 
-    function letterPc(letter, acc, czech) {
-        const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, H: 11 };
-        let pc;
-        if (letter === 'B') {
-            if (czech) {
-                return acc === '#' ? 11 : 10;
+        function downloadSongText(song) {
+            const blob = new Blob([song.content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = song.filename || (song.title + '.txt');
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        async function writeToHandle(handle, text) {
+            if (handle.queryPermission) {
+                let perm = await handle.queryPermission({ mode: 'readwrite' });
+                if (perm !== 'granted' && handle.requestPermission) perm = await handle.requestPermission({ mode: 'readwrite' });
+                if (perm !== 'granted') throw new Error('Přístup odepřen');
             }
-            pc = 11;
-        } else {
-            pc = base[letter];
+            const w = await handle.createWritable();
+            await w.write(text);
+            await w.close();
         }
-        if (acc === '#') pc += 1;
-        else if (acc === 'b') pc -= 1;
-        return mod12(pc);
-    }
 
-    function rootPc(letter, acc, czech) {
-        if (letter.length > 1) return letterPc(FR_MAP[letter.toUpperCase()] !== undefined ? FR_MAP[letter.toUpperCase()] : letter, acc, false);
-        return letterPc(letter.toUpperCase(), acc, czech);
-    }
-
-    function parseChordToken(tok) {
-        let m = CHORD_RE.exec(tok);
-        let pre = '', post = '';
-        if (!m) {
-            const mm = /^([(\[|:]*)(.*?)([)\]|,.:;!*]*)$/.exec(tok);
-            if (mm && mm[2] && (mm[1] || mm[3])) {
-                m = CHORD_RE.exec(mm[2]);
-                pre = mm[1];
-                post = mm[3];
-            }
+        function askPastedFileName() {
+            let name = prompt("Název souboru k uložení (např. Titul-Interpreta, bez .txt) :", "");
+            if (name === null) return null;
+            name = name.trim().replace(/[\\\/:*?"<>|]/g, '').replace(/\.txt$/i, '').replace(/\s+/g, '_');
+            return name ? name + '.txt' : null;
         }
-        if (!m) return null;
-        return { pre, post, rl: m[1], ra: m[2], suffix: m[3], bl: m[4] || null, ba: m[5] || '' };
-    }
 
-    function chordInfo(p, offset, outMode) {
-        const cz = outMode === 'cz';
-        const root = mod12(rootPc(p.rl, p.ra, cz) + offset);
-        const bass = p.bl ? mod12(rootPc(p.bl, p.ba, cz) + offset) : null;
-        const key = noteName(root, 'en') + p.suffix + (bass !== null ? '/' + noteName(bass, 'en') : '');
-        let display;
-        if (offset === 0) {
-            display = p.rl + p.ra + p.suffix + (p.bl ? '/' + p.bl + p.ba : '');
-        } else {
-            display = noteName(root, outMode) + p.suffix + (bass !== null ? '/' + noteName(bass, outMode) : '');
-        }
-        return { key, display };
-    }
-
-    function convertSyntax(p, fromMode, toMode) {
-        const conv = (l, a) => {
-            if (toMode === 'fr') return noteName(rootPc(l, a, fromMode === 'cz'), 'fr');
-            if (l.length > 1) return noteName(rootPc(l, a, false), toMode);
-            if (l !== 'B' && l !== 'H') return l + a;
-            return noteName(letterPc(l, a, fromMode === 'cz'), toMode);
-        };
-        return conv(p.rl, p.ra) + p.suffix + (p.bl ? '/' + conv(p.bl, p.ba) : '');
-    }
-
-    function isChordLine(line) {
-        if (SECTION_RE.test(line)) return false;
-        if (TAB_RE.test(line)) return false;
-        const tokens = line.trim().split(/\s+/);
-        if (tokens.length === 0 || tokens[0] === '') return false;
-        let valid = 0, total = 0;
-        tokens.forEach(t => {
-            if (/^[|\-–—\/\\.:,;()*]+$/.test(t) || /^(x\d+|\d+x)$/i.test(t)) return;
-            total++;
-            if (parseChordToken(t)) valid++;
-        });
-        return valid > 0 && (valid / total) >= 0.5;
-    }
-
-    function mapChordLine(line, fn, escFn) {
-        const parts = line.split(/(\s+)/);
-        let lastIdx = parts.length - 1;
-        while (lastIdx >= 0 && parts[lastIdx] === '') lastIdx--;
-        let shift = 0;
-        let out = '';
-        parts.forEach((p, i) => {
-            if (p === '') return;
-            if (/^\s+$/.test(p)) {
-                if (i === lastIdx) { out += p; return; }
-                const newLen = Math.max(1, p.length - shift);
-                shift += newLen - p.length;
-                out += ' '.repeat(newLen);
+        let pasteCount = 0;
+        async function pasteFromClipboard() {
+            let text;
+            try {
+                if (!navigator.clipboard || !navigator.clipboard.readText) {
+                    throw new Error("Čtení schránky není v tomto prohlížeči k dispozici (nebo stránka není zabezpečená).");
+                }
+                text = await navigator.clipboard.readText();
+            } catch (err) {
+                showAlert("Vložení se nezdařilo", (err && err.message) || String(err));
                 return;
             }
-            const r = fn(p);
-            if (r) {
-                shift += r.plain.length - p.length;
-                out += r.html;
-            } else {
-                out += escFn(p);
+            text = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ');
+            if (!text.trim()) {
+                showAlert("Prázdná schránka", "Schránka neobsahuje žádný text.");
+                return;
             }
-        });
-        return out;
-    }
-
-    function mapBracketChords(line, fn, keepBrackets) {
-        let res = '', last = 0, m;
-        const re = /\[([^\]]+)\]/g;
-        while ((m = re.exec(line)) !== null) {
-            res += fn.text(line.slice(last, m.index));
-            const p = parseChordToken(m[1].trim());
-            res += p ? fn.chord(p, m[0]) : fn.text(m[0]);
-            last = re.lastIndex;
-        }
-        res += fn.text(line.slice(last));
-        return res;
-    }
-
-    function detectNotation(content) {
-        let hasH = false, hasFr = false;
-        content.split('\n').forEach(line => {
-            if (SECTION_RE.test(line) || TAB_RE.test(line)) return;
-            const check = p => {
-                if (!p) return;
-                if (p.rl === 'H' || p.bl === 'H') hasH = true;
-                if (p.rl.length > 1 || (p.bl && p.bl.length > 1)) hasFr = true;
+            if (currentSong && currentSong.content !== currentSong.savedContent &&
+                !confirm("Text aktuální písničky byl upraven a není uložený. Přesto přepnout písničku?")) {
+                return;
+            }
+            pasteCount++;
+            const song = {
+                id: 'colle_' + Date.now(),
+                filename: '',
+                title: pasteCount === 1 ? 'Vložený text' : 'Vložený text ' + pasteCount,
+                artist: 'Neznámý interpreta',
+                content: text,
+                unsaved: true
             };
-            if (isChordLine(line)) {
-                line.trim().split(/\s+/).forEach(t => check(parseChordToken(t)));
-            } else {
-                const re = /\[([^\]]+)\]/g; let m;
-                while ((m = re.exec(line)) !== null) check(parseChordToken(m[1].trim()));
-            }
-        });
-        if (hasH) return 'cz';
-        if (hasFr) return 'fr';
-        return 'en';
-    }
-
-    function extractAllChords(content, offset, outMode) {
-        const seen = new Map();
-        const add = p => {
-            if (!p) return;
-            const info = chordInfo(p, offset, outMode);
-            if (!seen.has(info.key)) seen.set(info.key, info);
-        };
-        content.split('\n').forEach(line => {
-            if (SECTION_RE.test(line) || TAB_RE.test(line)) return;
-            if (isChordLine(line)) {
-                line.trim().split(/\s+/).forEach(t => add(parseChordToken(t)));
-            } else {
-                const re = /\[([^\]]+)\]/g; let m;
-                while ((m = re.exec(line)) !== null) add(parseChordToken(m[1].trim()));
-            }
-        });
-        return Array.from(seen.values());
-    }
-
-    function setNotationSlider(mode) {
-        notationMode = mode;
-        const ids = { en: 'labelB', fr: 'labelSi', cz: 'labelH' };
-        const activeId = ids[mode] || 'labelB';
-        [labelB, labelSi, labelH].forEach(el => {
-            el.className = 'px-2.5 py-0.5 z-10 transition-colors ' + (el.id === activeId
-                ? 'text-amber-600 dark:text-amber-400'
-                : 'text-slate-500');
-        });
-        const active = document.getElementById(activeId);
-        if (active && sliderThumb) {
-            sliderThumb.style.left = active.offsetLeft + 'px';
-            sliderThumb.style.width = active.offsetWidth + 'px';
+            songsDatabase.push(song);
+            refreshSongSelect();
+            loadSong(song);
         }
-    }
 
-    function selectNotation(mode) {
-        if (currentSong) convertSongNotation(mode);
-        else setNotationSlider(mode);
-    }
-
-    function convertSongNotation(toMode) {
-        if (!currentSong) return;
-        const fromMode = currentSong.notation;
-        if (fromMode !== toMode) {
-            const convTok = tok => {
-                const p = parseChordToken(tok);
-                if (!p) return null;
-                const s = p.pre + convertSyntax(p, fromMode, toMode) + p.post;
-                return { plain: s, html: s };
-            };
-            const out = currentSong.content.split('\n').map(line => {
-                if (SECTION_RE.test(line) || TAB_RE.test(line)) return line;
-                if (isChordLine(line)) return mapChordLine(line, convTok, x => x);
-                return mapBracketChords(line, {
-                    text: s => s,
-                    chord: (p, orig) => '[' + p.pre + convertSyntax(p, fromMode, toMode) + p.post + ']'
-                });
-            });
-            currentSong.content = out.join('\n');
-            currentSong.notation = toMode;
-        }
-        setNotationSlider(toMode);
-        updateSaveButton();
-        renderSongContent();
-    }
-
-    function updateSaveButton() {
-        const dirty = currentSong && currentSong.content !== currentSong.savedContent;
-        saveBtn.classList.toggle('hidden', !dirty);
-        saveBtn.classList.toggle('flex', !!dirty);
-    }
-
-    function downloadSongText(song) {
-        const blob = new Blob([song.content], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = song.filename || (song.title + '.txt');
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    async function writeToHandle(handle, text) {
-        if (handle.queryPermission) {
-            let perm = await handle.queryPermission({ mode: 'readwrite' });
-            if (perm !== 'granted' && handle.requestPermission) perm = await handle.requestPermission({ mode: 'readwrite' });
-            if (perm !== 'granted') throw new Error('Permission refusée');
-        }
-        const w = await handle.createWritable();
-        await w.write(text);
-        await w.close();
-    }
-
-    function askPastedFileName() {
-        let name = prompt("Nom du fichier à enregistrer (ex. Titre-Artiste, sans .txt) :", "");
-        if (name === null) return null;
-        name = name.trim().replace(/[\\/:*?"<>|]/g, '').replace(/\.txt$/i, '').replace(/\s+/g, '_');
-        return name ? name + '.txt' : null;
-    }
-
-    let pasteCount = 0;
-    async function pasteFromClipboard() {
-        let text;
-        try {
-            if (!navigator.clipboard || !navigator.clipboard.readText) {
-                throw new Error("La lecture du presse-papiers n'est pas disponible dans ce navigateur (ou la page n'est pas sécurisée).");
-            }
-            text = await navigator.clipboard.readText();
-        } catch (err) {
-            showAlert("Collage impossible", (err && err.message) || String(err));
-            return;
-        }
-        text = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ');
-        if (!text.trim()) {
-            showAlert("Presse-papiers vide", "Le presse-papiers ne contient pas de texte.");
-            return;
-        }
-        if (currentSong && currentSong.content !== currentSong.savedContent &&
-            !(await askConfirm("Modifications non enregistrées", "Le texte de la chanson en cours a été modifié et n'est pas enregistré. Changer de chanson quand même ?", "Changer de chanson"))) {
-            return;
-        }
-        pasteCount++;
-        const song = {
-            id: 'colle_' + Date.now(),
-            filename: '',
-            title: pasteCount === 1 ? 'Texte collé' : 'Texte collé ' + pasteCount,
-            artist: 'Artiste inconnu',
-            content: text,
-            unsaved: true
-        };
-        songsDatabase.push(song);
-        refreshSongSelect();
-        loadSong(song);
-    }
-
-    async function saveCurrentSong() {
-        if (!currentSong) return;
-        const song = currentSong;
-        const wasPasted = !song.filename;
-        let saved = false;
-        if (ghToken) {
-            if (wasPasted) {
+        async function saveCurrentSong() {
+            if (!currentSong) return;
+            const song = currentSong;
+            const wasPasted = !song.filename;
+            let saved = false;
+            if (wasPasted && !window.showSaveFilePicker) {
                 const name = askPastedFileName();
                 if (!name) return;
                 song.filename = name;
             }
             try {
-                await githubSaveSong(song);
-                saved = true;
-            } catch (err) {
-                if (wasPasted) song.filename = '';
-                showAlert("Enregistrement GitHub impossible", (err && err.message) || String(err));
-                return;
-            }
-        }
-        if (!saved && wasPasted && !window.showSaveFilePicker) {
-            const name = askPastedFileName();
-            if (!name) return;
-            song.filename = name;
-        }
-        if (!saved) try {
-            if (song.fileHandle && song.fileHandle.createWritable) {
-                await writeToHandle(song.fileHandle, song.content);
-                saved = true;
-            } else if (window.showSaveFilePicker) {
-                const h = await window.showSaveFilePicker({
-                    suggestedName: song.filename || (song.title + '.txt'),
-                    types: [{ description: 'Texte', accept: { 'text/plain': ['.txt'] } }]
-                });
-                await writeToHandle(h, song.content);
-                song.fileHandle = h;
-                if (wasPasted && h.name) song.filename = h.name;
-                saved = true;
-            }
-        } catch (err) {
-            if (err && err.name === 'AbortError') return;
-            saved = false;
-        }
-        if (!saved) {
-            downloadSongText(song);
-            saved = true;
-        }
-        if (saved) {
-            song.savedContent = song.content;
-            delete song.unsaved;
-            const dbSong = songsDatabase[song._dbIndex];
-            if (dbSong) { dbSong.content = song.content; dbSong.notation = song.notation; delete dbSong.unsaved; }
-            if (wasPasted) {
-                if (!song.filename) song.filename = song.title + '.txt';
-                const meta = parseSongText(song.filename, song.content);
-                song.title = meta.title;
-                song.artist = meta.artist;
-                if (dbSong) {
-                    dbSong.filename = song.filename;
-                    dbSong.title = song.title;
-                    dbSong.artist = song.artist;
-                    if (song.fileHandle) dbSong.fileHandle = song.fileHandle;
+                if (song.fileHandle && song.fileHandle.createWritable) {
+                    await writeToHandle(song.fileHandle, song.content);
+                    saved = true;
+                } else if (window.showSaveFilePicker) {
+                    const h = await window.showSaveFilePicker({
+                        suggestedName: song.filename || (song.title + '.txt'),
+                        types: [{ description: 'Text', accept: { 'text/plain': ['.txt'] } }]
+                    });
+                    await writeToHandle(h, song.content);
+                    song.fileHandle = h;
+                    if (wasPasted && h.name) song.filename = h.name;
+                    saved = true;
                 }
-                songTitleEl.textContent = song.title;
-                songArtistEl.textContent = song.artist;
-                refreshSongSelect();
-                if (song._dbIndex >= 0) songSelect.value = String(song._dbIndex);
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                saved = false;
             }
-            updateSaveButton();
+            if (!saved) {
+                downloadSongText(song);
+                saved = true;
+            }
+            if (saved) {
+                song.savedContent = song.content;
+                delete song.unsaved;
+                const dbSong = songsDatabase[song._dbIndex];
+                if (dbSong) { dbSong.content = song.content; dbSong.notation = song.notation; delete dbSong.unsaved; }
+                if (wasPasted) {
+                    if (!song.filename) song.filename = song.title + '.txt';
+                    const meta = parseSongText(song.filename, song.content);
+                    song.title = meta.title;
+                    song.artist = meta.artist;
+                    if (dbSong) {
+                        dbSong.filename = song.filename;
+                        dbSong.title = song.title;
+                        dbSong.artist = song.artist;
+                        if (song.fileHandle) dbSong.fileHandle = song.fileHandle;
+                    }
+                    songTitleEl.textContent = song.title;
+                    songArtistEl.textContent = song.artist;
+                    refreshSongSelect();
+                    if (song._dbIndex >= 0) songSelect.value = String(song._dbIndex);
+                }
+                updateSaveButton();
+            }
         }
-    }
 
-    const chordLibrary = {
-        "C": [
-            { name: "C (Ouvert)", frets: [-1, 3, 2, 0, 1, 0], fingers: [-1, 3, 2, 0, 1, 0], baseFret: 1 },
-            { name: "C (Barré A)", frets: [-1, 3, 5, 5, 5, 3], fingers: [-1, 1, 3, 3, 3, 1], baseFret: 3 }
-        ],
-        "C/B": [
-            { name: "C/B (Stricte)", frets: [-1, 2, 2, 0, 1, 0], fingers: [-1, 2, 3, 0, 1, 0], baseFret: 1 },
-            { name: "C/B (Folk x-2-0-0-1-0)", frets: [-1, 2, 0, 0, 1, 0], fingers: [-1, 2, 0, 0, 1, 0], baseFret: 1 }
-        ],
-        "C/D": [
-            { name: "C/D (Ouvert x-x-0-0-1-0)", frets: [-1, -1, 0, 0, 1, 0], fingers: [-1, -1, 0, 0, 1, 0], baseFret: 1 },
-            { name: "C/D (Complet x-x-0-5-5-3)", frets: [-1, -1, 0, 5, 5, 3], fingers: [-1, -1, 0, 3, 4, 1], baseFret: 3 }
-        ],
-        "A": [
-            { name: "A (Ouvert)", frets: [-1, 0, 2, 2, 2, 0], fingers: [-1, 0, 1, 2, 3, 0], baseFret: 1 }
-        ],
-        "Am": [
-            { name: "Am (Ouvert)", frets: [-1, 0, 2, 2, 1, 0], fingers: [-1, 0, 2, 3, 1, 0], baseFret: 1 },
-            { name: "Am (Barré E)", frets: [5, 7, 7, 5, 5, 5], fingers: [1, 3, 4, 1, 1, 1], baseFret: 5 }
-        ],
-        "Asus4": [
-            { name: "Asus4", frets: [-1, 0, 2, 2, 3, 0], fingers: [-1, 0, 1, 2, 3, 0], baseFret: 1 }
-        ],
-        "G": [
-            { name: "G (Ouvert)", frets: [3, 2, 0, 0, 3, 3], fingers: [2, 1, 0, 0, 3, 4], baseFret: 1 },
-            { name: "G (Barré E)", frets: [3, 5, 5, 4, 3, 3], fingers: [1, 3, 4, 2, 1, 1], baseFret: 3 }
-        ],
-        "D": [
-            { name: "D (Ouvert)", frets: [-1, -1, 0, 2, 3, 2], fingers: [-1, -1, 0, 1, 3, 2], baseFret: 1 }
-        ],
-        "Dm": [
-            { name: "Dm (Ouvert)", frets: [-1, -1, 0, 2, 3, 1], fingers: [-1, -1, 0, 2, 3, 1], baseFret: 1 }
-        ],
-        "Dsus2": [
-            { name: "Dsus2", frets: [-1, -1, 0, 2, 3, 0], fingers: [-1, -1, 0, 1, 2, 0], baseFret: 1 }
-        ],
-        "Dsus4": [
-            { name: "Dsus4", frets: [-1, -1, 0, 2, 3, 3], fingers: [-1, -1, 0, 1, 2, 3], baseFret: 1 }
-        ],
-        "F": [
-            { name: "F (Barré)", frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1], baseFret: 1 }
-        ],
-        "E": [
-            { name: "E (Ouvert)", frets: [0, 2, 2, 1, 0, 0], fingers: [0, 2, 3, 1, 0, 0], baseFret: 1 }
-        ],
-        "Em": [
-            { name: "Em (Ouvert)", frets: [0, 2, 2, 0, 0, 0], fingers: [0, 2, 3, 0, 0, 0], baseFret: 1 }
-        ],
-        "E7": [
-            { name: "E7 (Ouvert)", frets: [0, 2, 0, 1, 0, 0], fingers: [0, 2, 0, 1, 0, 0], baseFret: 1 }
-        ],
-        "Bb": [
-            { name: "Bb (Barré)", frets: [-1, 1, 3, 3, 3, 1], fingers: [-1, 1, 2, 3, 4, 1], baseFret: 1 }
-        ],
-        "Bbm": [
-            { name: "Bbm (Barré)", frets: [1, 1, 3, 3, 2, 1], fingers: [1, 1, 3, 4, 2, 1], baseFret: 1 }
-        ],
-        "Bb7": [
-            { name: "Bb7", frets: [-1, 1, 3, 1, 3, 1], fingers: [-1, 1, 3, 1, 4, 1], baseFret: 1 }
-        ],
-        "B": [
-            { name: "B (Barré)", frets: [-1, 2, 4, 4, 4, 2], fingers: [-1, 1, 3, 3, 3, 1], baseFret: 2 }
-        ],
-        "Bm": [
-            { name: "Bm (Barré)", frets: [2, 2, 4, 4, 3, 2], fingers: [1, 1, 3, 4, 2, 1], baseFret: 2 }
-        ],
-        "B7": [
-            { name: "B7", frets: [-1, 2, 1, 2, 0, 2], fingers: [-1, 2, 1, 3, 0, 4], baseFret: 1 }
-        ],
-        "C5": [
-            { name: "C5 (forme La)", frets: [-1, 3, 5, 5, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 3 },
-            { name: "C5 (forme Mi)", frets: [8, 10, 10, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 8 }
-        ],
-        "C#5": [
-            { name: "C#5 (forme La)", frets: [-1, 4, 6, 6, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 4 },
-            { name: "C#5 (forme Mi)", frets: [9, 11, 11, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 9 }
-        ],
-        "D5": [
-            { name: "D5 (forme La)", frets: [-1, 5, 7, 7, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 5 },
-            { name: "D5 (forme Mi)", frets: [10, 12, 12, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 10 }
-        ],
-        "Eb5": [
-            { name: "Eb5 (forme La)", frets: [-1, 6, 8, 8, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 6 },
-            { name: "Eb5 (forme Mi)", frets: [11, 13, 13, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 11 }
-        ],
-        "E5": [
-            { name: "E5 (forme Mi)", frets: [0, 2, 2, -1, -1, -1], fingers: [0, 1, 2, -1, -1, -1], baseFret: 1 },
-            { name: "E5 (forme La)", frets: [-1, 7, 9, 9, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 7 }
-        ],
-        "F5": [
-            { name: "F5 (forme Mi)", frets: [1, 3, 3, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 1 },
-            { name: "F5 (forme La)", frets: [-1, 8, 10, 10, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 8 }
-        ],
-        "F#5": [
-            { name: "F#5 (forme Mi)", frets: [2, 4, 4, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 2 },
-            { name: "F#5 (forme La)", frets: [-1, 9, 11, 11, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 9 }
-        ],
-        "G5": [
-            { name: "G5 (forme Mi)", frets: [3, 5, 5, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 3 },
-            { name: "G5 (forme La)", frets: [-1, 10, 12, 12, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 10 }
-        ],
-        "Ab5": [
-            { name: "Ab5 (forme Mi)", frets: [4, 6, 6, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 4 },
-            { name: "Ab5 (forme La)", frets: [-1, 11, 13, 13, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 11 }
-        ],
-        "A5": [
-            { name: "A5 (forme La)", frets: [-1, 0, 2, 2, -1, -1], fingers: [-1, 0, 1, 2, -1, -1], baseFret: 1 },
-            { name: "A5 (forme Mi)", frets: [5, 7, 7, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 5 }
-        ],
-        "Bb5": [
-            { name: "Bb5 (forme La)", frets: [-1, 1, 3, 3, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 1 },
-            { name: "Bb5 (forme Mi)", frets: [6, 8, 8, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 6 }
-        ],
-        "B5": [
-            { name: "B5 (forme La)", frets: [-1, 2, 4, 4, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 2 },
-            { name: "B5 (forme Mi)", frets: [7, 9, 9, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 7 }
-        ],
-        "Asus2": [
-            { name: "Asus2", frets: [-1, 0, 2, 2, 0, 0], fingers: [-1, 0, 1, 2, 0, 0], baseFret: 1 }
-        ],
-        "Esus4": [
-            { name: "Esus4", frets: [0, 2, 2, 2, 0, 0], fingers: [0, 2, 3, 4, 0, 0], baseFret: 1 }
-        ],
-        "Gsus4": [
-            { name: "Gsus4", frets: [3, 3, 0, 0, 1, 3], fingers: [2, 3, 0, 0, 1, 4], baseFret: 1 }
-        ],
-        "A7": [
-            { name: "A7", frets: [-1, 0, 2, 0, 2, 0], fingers: [-1, 0, 2, 0, 3, 0], baseFret: 1 }
-        ],
-        "C7": [
-            { name: "C7", frets: [-1, 3, 2, 3, 1, 0], fingers: [-1, 3, 2, 4, 1, 0], baseFret: 1 }
-        ],
-        "D7": [
-            { name: "D7", frets: [-1, -1, 0, 2, 1, 2], fingers: [-1, -1, 0, 2, 1, 3], baseFret: 1 }
-        ],
-        "G7": [
-            { name: "G7", frets: [3, 2, 0, 0, 0, 1], fingers: [3, 2, 0, 0, 0, 1], baseFret: 1 }
-        ],
-        "Am7": [
-            { name: "Am7", frets: [-1, 0, 2, 0, 1, 0], fingers: [-1, 0, 2, 0, 1, 0], baseFret: 1 }
-        ],
-        "Dm7": [
-            { name: "Dm7", frets: [-1, -1, 0, 2, 1, 1], fingers: [-1, -1, 0, 2, 1, 1], baseFret: 1 }
-        ],
-        "Em7": [
-            { name: "Em7", frets: [0, 2, 0, 0, 0, 0], fingers: [0, 1, 0, 0, 0, 0], baseFret: 1 }
-        ],
-        "Bm7": [
-            { name: "Bm7", frets: [-1, 2, 0, 2, 0, 2], fingers: [-1, 1, 0, 2, 0, 3], baseFret: 1 }
-        ],
-        "Cmaj7": [
-            { name: "Cmaj7", frets: [-1, 3, 2, 0, 0, 0], fingers: [-1, 3, 2, 0, 0, 0], baseFret: 1 }
-        ],
-        "Dmaj7": [
-            { name: "Dmaj7", frets: [-1, -1, 0, 2, 2, 2], fingers: [-1, -1, 0, 1, 1, 1], baseFret: 1 }
-        ],
-        "Emaj7": [
-            { name: "Emaj7", frets: [0, 2, 1, 1, 0, 0], fingers: [0, 3, 1, 2, 0, 0], baseFret: 1 }
-        ],
-        "Fmaj7": [
-            { name: "Fmaj7", frets: [-1, -1, 3, 2, 1, 0], fingers: [-1, -1, 3, 2, 1, 0], baseFret: 1 }
-        ],
-        "Gmaj7": [
-            { name: "Gmaj7", frets: [3, 2, 0, 0, 0, 2], fingers: [2, 1, 0, 0, 0, 3], baseFret: 1 }
-        ],
-        "Amaj7": [
-            { name: "Amaj7", frets: [-1, 0, 2, 1, 2, 0], fingers: [-1, 0, 2, 1, 3, 0], baseFret: 1 }
-        ],
-        "Cadd9": [
-            { name: "Cadd9", frets: [-1, 3, 2, 0, 3, 0], fingers: [-1, 2, 1, 0, 3, 0], baseFret: 1 }
-        ],
-        "A6": [
-            { name: "A6", frets: [-1, 0, 2, 2, 2, 2], fingers: [-1, 0, 1, 1, 1, 1], baseFret: 1 }
-        ],
-        "D6": [
-            { name: "D6", frets: [-1, -1, 0, 2, 0, 2], fingers: [-1, -1, 0, 1, 0, 2], baseFret: 1 }
-        ],
-        "Bdim": [
-            { name: "Bdim", frets: [-1, 2, 3, 4, 3, -1], fingers: [-1, 1, 2, 4, 3, -1], baseFret: 1 }
-        ],
-        "Caug": [
-            { name: "Caug", frets: [-1, 3, 2, 1, 1, 0], fingers: [-1, 4, 3, 1, 1, 0], baseFret: 1 }
-        ],
-        "D/F#": [
-            { name: "D/F#", frets: [2, -1, 0, 2, 3, 2], fingers: [1, -1, 0, 2, 4, 3], baseFret: 1 }
-        ],
-        "G/B": [
-            { name: "G/B", frets: [-1, 2, 0, 0, 3, 3], fingers: [-1, 1, 0, 0, 3, 4], baseFret: 1 }
-        ],
-        "C/G": [
-            { name: "C/G", frets: [3, 3, 2, 0, 1, 0], fingers: [4, 3, 2, 0, 1, 0], baseFret: 1 }
-        ],
-        "Am/G": [
-            { name: "Am/G", frets: [3, 0, 2, 2, 1, 0], fingers: [4, 0, 2, 3, 1, 0], baseFret: 1 }
-        ],
-        "Csus4": [
-            { name: "Csus4 (Ouvert)", frets: [-1, 3, 3, 0, 1, 1], fingers: [-1, 3, 4, 0, 1, 1], baseFret: 1 },
-            { name: "Csus4 (forme La)", frets: [-1, 3, 5, 5, 6, 3], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 3 },
-            { name: "Csus4 (forme Mi)", frets: [8, 10, 10, 10, 8, 8], fingers: [1, 3, 4, 4, 1, 1], baseFret: 8 }
-        ],
-        "C6": [
-            { name: "C6 (forme La)", frets: [-1, 3, 5, 5, 5, 5], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 3 },
-            { name: "C6 (forme Ré)", frets: [-1, -1, 10, 12, 10, 12], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 10 }
-        ],
-        "Cdim7": [
-            { name: "Cdim7 (forme La)", frets: [-1, 3, 4, 2, 4, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 2 },
-            { name: "Cdim7 (forme Mi)", frets: [8, -1, 7, 8, 7, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 7 }
-        ],
-        "C#sus4": [
-            { name: "C#sus4 (forme La)", frets: [-1, 4, 6, 6, 7, 4], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 4 },
-            { name: "C#sus4 (forme Mi)", frets: [9, 11, 11, 11, 9, 9], fingers: [1, 3, 4, 4, 1, 1], baseFret: 9 }
-        ],
-        "C#6": [
-            { name: "C#6 (forme La)", frets: [-1, 4, 6, 6, 6, 6], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 4 },
-            { name: "C#6 (forme Ré)", frets: [-1, -1, 11, 13, 11, 13], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 11 }
-        ],
-        "C#dim7": [
-            { name: "C#dim7 (forme La)", frets: [-1, 4, 5, 3, 5, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 3 },
-            { name: "C#dim7 (forme Mi)", frets: [9, -1, 8, 9, 8, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 8 }
-        ],
-        "Ddim7": [
-            { name: "Ddim7 (forme La)", frets: [-1, 5, 6, 4, 6, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 4 },
-            { name: "Ddim7 (forme Mi)", frets: [10, -1, 9, 10, 9, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 9 }
-        ],
-        "Ebsus4": [
-            { name: "Ebsus4 (forme La)", frets: [-1, 6, 8, 8, 9, 6], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 6 },
-            { name: "Ebsus4 (forme Mi)", frets: [11, 13, 13, 13, 11, 11], fingers: [1, 3, 4, 4, 1, 1], baseFret: 11 }
-        ],
-        "Eb6": [
-            { name: "Eb6 (forme Ré)", frets: [-1, -1, 1, 3, 1, 3], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 1 },
-            { name: "Eb6 (forme La)", frets: [-1, 6, 8, 8, 8, 8], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 6 }
-        ],
-        "Ebdim7": [
-            { name: "Ebdim7 (forme La)", frets: [-1, 6, 7, 5, 7, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 5 },
-            { name: "Ebdim7 (forme Mi)", frets: [11, -1, 10, 11, 10, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 10 }
-        ],
-        "E6": [
-            { name: "E6 (Ouvert)", frets: [0, 2, 2, 1, 2, 0], fingers: [0, 2, 3, 1, 4, 0], baseFret: 1 },
-            { name: "E6 (forme Ré)", frets: [-1, -1, 2, 4, 2, 4], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 2 },
-            { name: "E6 (forme La)", frets: [-1, 7, 9, 9, 9, 9], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 7 }
-        ],
-        "Edim7": [
-            { name: "Edim7 (forme La)", frets: [-1, 7, 8, 6, 8, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 6 },
-            { name: "Edim7 (forme Mi)", frets: [12, -1, 11, 12, 11, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 11 }
-        ],
-        "Fsus4": [
-            { name: "Fsus4 (forme Mi)", frets: [1, 3, 3, 3, 1, 1], fingers: [1, 3, 4, 4, 1, 1], baseFret: 1 },
-            { name: "Fsus4 (forme La)", frets: [-1, 8, 10, 10, 11, 8], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 8 }
-        ],
-        "F6": [
-            { name: "F6 (forme Ré)", frets: [-1, -1, 3, 5, 3, 5], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 3 },
-            { name: "F6 (forme La)", frets: [-1, 8, 10, 10, 10, 10], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 8 }
-        ],
-        "Fdim7": [
-            { name: "Fdim7 (forme Mi)", frets: [1, -1, 0, 1, 0, -1], fingers: [3, -1, 0, 4, 0, -1], baseFret: 1 },
-            { name: "Fdim7 (forme La)", frets: [-1, 8, 9, 7, 9, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 7 }
-        ],
-        "F#sus4": [
-            { name: "F#sus4 (forme Mi)", frets: [2, 4, 4, 4, 2, 2], fingers: [1, 3, 4, 4, 1, 1], baseFret: 2 },
-            { name: "F#sus4 (forme La)", frets: [-1, 9, 11, 11, 12, 9], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 9 }
-        ],
-        "F#6": [
-            { name: "F#6 (forme Ré)", frets: [-1, -1, 4, 6, 4, 6], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 4 },
-            { name: "F#6 (forme La)", frets: [-1, 9, 11, 11, 11, 11], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 9 }
-        ],
-        "F#dim7": [
-            { name: "F#dim7 (forme Mi)", frets: [2, -1, 1, 2, 1, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 1 },
-            { name: "F#dim7 (forme La)", frets: [-1, 9, 10, 8, 10, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 8 }
-        ],
-        "G6": [
-            { name: "G6 (Ouvert)", frets: [3, 2, 0, 0, 0, 0], fingers: [2, 1, 0, 0, 0, 0], baseFret: 1 },
-            { name: "G6 (forme Ré)", frets: [-1, -1, 5, 7, 5, 7], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 5 },
-            { name: "G6 (forme La)", frets: [-1, 10, 12, 12, 12, 12], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 10 }
-        ],
-        "Gdim7": [
-            { name: "Gdim7 (forme Mi)", frets: [3, -1, 2, 3, 2, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 2 },
-            { name: "Gdim7 (forme La)", frets: [-1, 10, 11, 9, 11, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 9 }
-        ],
-        "Absus4": [
-            { name: "Absus4 (forme Mi)", frets: [4, 6, 6, 6, 4, 4], fingers: [1, 3, 4, 4, 1, 1], baseFret: 4 },
-            { name: "Absus4 (forme La)", frets: [-1, 11, 13, 13, 14, 11], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 11 }
-        ],
-        "Ab6": [
-            { name: "Ab6 (forme Ré)", frets: [-1, -1, 6, 8, 6, 8], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 6 },
-            { name: "Ab6 (forme La)", frets: [-1, 11, 13, 13, 13, 13], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 11 }
-        ],
-        "Abdim7": [
-            { name: "Abdim7 (forme Mi)", frets: [4, -1, 3, 4, 3, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 3 },
-            { name: "Abdim7 (forme La)", frets: [-1, 11, 12, 10, 12, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 10 }
-        ],
-        "Adim7": [
-            { name: "Adim7 (forme Mi)", frets: [5, -1, 4, 5, 4, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 4 },
-            { name: "Adim7 (forme La)", frets: [-1, 12, 13, 11, 13, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 11 }
-        ],
-        "Bbsus4": [
-            { name: "Bbsus4 (forme La)", frets: [-1, 1, 3, 3, 4, 1], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 1 },
-            { name: "Bbsus4 (forme Mi)", frets: [6, 8, 8, 8, 6, 6], fingers: [1, 3, 4, 4, 1, 1], baseFret: 6 }
-        ],
-        "Bb6": [
-            { name: "Bb6 (forme La)", frets: [-1, 1, 3, 3, 3, 3], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 1 },
-            { name: "Bb6 (forme Ré)", frets: [-1, -1, 8, 10, 8, 10], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 8 }
-        ],
-        "Bbdim7": [
-            { name: "Bbdim7 (forme La)", frets: [-1, 1, 2, 0, 2, -1], fingers: [-1, 2, 3, 0, 4, -1], baseFret: 1 },
-            { name: "Bbdim7 (forme Mi)", frets: [6, -1, 5, 6, 5, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 5 }
-        ],
-        "Bsus4": [
-            { name: "Bsus4 (forme La)", frets: [-1, 2, 4, 4, 5, 2], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 2 },
-            { name: "Bsus4 (forme Mi)", frets: [7, 9, 9, 9, 7, 7], fingers: [1, 3, 4, 4, 1, 1], baseFret: 7 }
-        ],
-        "B6": [
-            { name: "B6 (forme La)", frets: [-1, 2, 4, 4, 4, 4], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 2 },
-            { name: "B6 (forme Ré)", frets: [-1, -1, 9, 11, 9, 11], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 9 }
-        ],
-        "Bdim7": [
-            { name: "Bdim7 (forme La)", frets: [-1, 2, 3, 1, 3, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 1 },
-            { name: "Bdim7 (forme Mi)", frets: [7, -1, 6, 7, 6, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 6 }
-        ]
-    };
+        const chordLibrary = {
+            "C": [
+                { name: "C (Otevřený)", frets: [-1, 3, 2, 0, 1, 0], fingers: [-1, 3, 2, 0, 1, 0], baseFret: 1 },
+                { name: "C (Barré A)", frets: [-1, 3, 5, 5, 5, 3], fingers: [-1, 1, 3, 3, 3, 1], baseFret: 3 }
+            ],
+            "C/B": [
+                { name: "C/B (Přísný)", frets: [-1, 2, 2, 0, 1, 0], fingers: [-1, 2, 3, 0, 1, 0], baseFret: 1 },
+                { name: "C/B (Folk x-2-0-0-1-0)", frets: [-1, 2, 0, 0, 1, 0], fingers: [-1, 2, 0, 0, 1, 0], baseFret: 1 }
+            ],
+            "C/D": [
+                { name: "C/D (Otevřený x-x-0-0-1-0)", frets: [-1, -1, 0, 0, 1, 0], fingers: [-1, -1, 0, 0, 1, 0], baseFret: 1 },
+                { name: "C/D (Kompletní x-x-0-5-5-3)", frets: [-1, -1, 0, 5, 5, 3], fingers: [-1, -1, 0, 3, 4, 1], baseFret: 3 }
+            ],
+            "A": [
+                { name: "A (Otevřený)", frets: [-1, 0, 2, 2, 2, 0], fingers: [-1, 0, 1, 2, 3, 0], baseFret: 1 }
+            ],
+            "Am": [
+                { name: "Am (Otevřený)", frets: [-1, 0, 2, 2, 1, 0], fingers: [-1, 0, 2, 3, 1, 0], baseFret: 1 },
+                { name: "Am (Barré E)", frets: [5, 7, 7, 5, 5, 5], fingers: [1, 3, 4, 1, 1, 1], baseFret: 5 }
+            ],
+            "Asus4": [
+                { name: "Asus4", frets: [-1, 0, 2, 2, 3, 0], fingers: [-1, 0, 1, 2, 3, 0], baseFret: 1 }
+            ],
+            "G": [
+                { name: "G (Otevřený)", frets: [3, 2, 0, 0, 3, 3], fingers: [2, 1, 0, 0, 3, 4], baseFret: 1 },
+                { name: "G (Barré E)", frets: [3, 5, 5, 4, 3, 3], fingers: [1, 3, 4, 2, 1, 1], baseFret: 3 }
+            ],
+            "D": [
+                { name: "D (Otevřený)", frets: [-1, -1, 0, 2, 3, 2], fingers: [-1, -1, 0, 1, 3, 2], baseFret: 1 }
+            ],
+            "Dm": [
+                { name: "Dm (Otevřený)", frets: [-1, -1, 0, 2, 3, 1], fingers: [-1, -1, 0, 2, 3, 1], baseFret: 1 }
+            ],
+            "Dsus2": [
+                { name: "Dsus2", frets: [-1, -1, 0, 2, 3, 0], fingers: [-1, -1, 0, 1, 2, 0], baseFret: 1 }
+            ],
+            "Dsus4": [
+                { name: "Dsus4", frets: [-1, -1, 0, 2, 3, 3], fingers: [-1, -1, 0, 1, 2, 3], baseFret: 1 }
+            ],
+            "F": [
+                { name: "F (Barré)", frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1], baseFret: 1 }
+            ],
+            "E": [
+                { name: "E (Otevřený)", frets: [0, 2, 2, 1, 0, 0], fingers: [0, 2, 3, 1, 0, 0], baseFret: 1 }
+            ],
+            "Em": [
+                { name: "Em (Otevřený)", frets: [0, 2, 2, 0, 0, 0], fingers: [0, 2, 3, 0, 0, 0], baseFret: 1 }
+            ],
+            "E7": [
+                { name: "E7 (Otevřený)", frets: [0, 2, 0, 1, 0, 0], fingers: [0, 2, 0, 1, 0, 0], baseFret: 1 }
+            ],
+            "Bb": [
+                { name: "Bb (Barré)", frets: [-1, 1, 3, 3, 3, 1], fingers: [-1, 1, 2, 3, 4, 1], baseFret: 1 }
+            ],
+            "Bbm": [
+                { name: "Bbm (Barré)", frets: [1, 1, 3, 3, 2, 1], fingers: [1, 1, 3, 4, 2, 1], baseFret: 1 }
+            ],
+            "Bb7": [
+                { name: "Bb7", frets: [-1, 1, 3, 1, 3, 1], fingers: [-1, 1, 3, 1, 4, 1], baseFret: 1 }
+            ],
+            "B": [
+                { name: "B (Barré)", frets: [-1, 2, 4, 4, 4, 2], fingers: [-1, 1, 3, 3, 3, 1], baseFret: 2 }
+            ],
+            "Bm": [
+                { name: "Bm (Barré)", frets: [2, 2, 4, 4, 3, 2], fingers: [1, 1, 3, 4, 2, 1], baseFret: 2 }
+            ],
+            "B7": [
+                { name: "B7", frets: [-1, 2, 1, 2, 0, 2], fingers: [-1, 2, 1, 3, 0, 4], baseFret: 1 }
+            ]
+        };
 
-    // Alias de saisie : Cmaj7 s'écrit aussi CM7
-    Object.keys(chordLibrary).forEach(k => {
-        const m = /^(.+)maj7$/.exec(k);
-        if (m && !chordLibrary[m[1] + 'M7']) chordLibrary[m[1] + 'M7'] = chordLibrary[k];
-    });
+        function generateBarreVariants(pc, suffix, label) {
+            const isMinor = /^(?:min|m(?!aj))/.test(suffix);
+            const q = isMinor ? (/^(?:min|m)7$/.test(suffix) ? 'm7' : 'm') : (suffix === '7' ? '7' : 'M');
 
-    function generateBarreVariants(pc, suffix, label) {
-        const isMinor = /^(?:min|m(?!aj))/.test(suffix);
-        const q = isMinor ? (/^(?:min|m)7$/.test(suffix) ? 'm7' : 'm') : (suffix === '7' ? '7' : 'M');
+            const eOff = { 'M': [0, 2, 2, 1, 0, 0], 'm': [0, 2, 2, 0, 0, 0], '7': [0, 2, 0, 1, 0, 0], 'm7': [0, 2, 0, 0, 0, 0] };
+            const eFingBarre = { 'M': [1, 3, 4, 2, 1, 1], 'm': [1, 3, 4, 1, 1, 1], '7': [1, 3, 1, 2, 1, 1], 'm7': [1, 3, 1, 1, 1, 1] };
+            const eFingOpen = { 'M': [0, 2, 3, 1, 0, 0], 'm': [0, 2, 3, 0, 0, 0], '7': [0, 2, 0, 1, 0, 0], 'm7': [0, 2, 0, 0, 0, 0] };
+            const aOff = { 'M': [-1, 0, 2, 2, 2, 0], 'm': [-1, 0, 2, 2, 1, 0], '7': [-1, 0, 2, 0, 2, 0], 'm7': [-1, 0, 2, 0, 1, 0] };
+            const aFingBarre = { 'M': [-1, 1, 3, 3, 3, 1], 'm': [-1, 1, 3, 4, 2, 1], '7': [-1, 1, 3, 1, 4, 1], 'm7': [-1, 1, 3, 1, 2, 1] };
+            const aFingOpen = { 'M': [-1, 0, 1, 2, 3, 0], 'm': [-1, 0, 2, 3, 1, 0], '7': [-1, 0, 2, 0, 3, 0], 'm7': [-1, 0, 2, 0, 1, 0] };
 
-        const eOff = { 'M': [0, 2, 2, 1, 0, 0], 'm': [0, 2, 2, 0, 0, 0], '7': [0, 2, 0, 1, 0, 0], 'm7': [0, 2, 0, 0, 0, 0] };
-        const eFingBarre = { 'M': [1, 3, 4, 2, 1, 1], 'm': [1, 3, 4, 1, 1, 1], '7': [1, 3, 1, 2, 1, 1], 'm7': [1, 3, 1, 1, 1, 1] };
-        const eFingOpen = { 'M': [0, 2, 3, 1, 0, 0], 'm': [0, 2, 3, 0, 0, 0], '7': [0, 2, 0, 1, 0, 0], 'm7': [0, 2, 0, 0, 0, 0] };
-        const aOff = { 'M': [-1, 0, 2, 2, 2, 0], 'm': [-1, 0, 2, 2, 1, 0], '7': [-1, 0, 2, 0, 2, 0], 'm7': [-1, 0, 2, 0, 1, 0] };
-        const aFingBarre = { 'M': [-1, 1, 3, 3, 3, 1], 'm': [-1, 1, 3, 4, 2, 1], '7': [-1, 1, 3, 1, 4, 1], 'm7': [-1, 1, 3, 1, 2, 1] };
-        const aFingOpen = { 'M': [-1, 0, 1, 2, 3, 0], 'm': [-1, 0, 2, 3, 1, 0], '7': [-1, 0, 2, 0, 3, 0], 'm7': [-1, 0, 2, 0, 1, 0] };
+            const e = mod12(pc - 4);
+            const a = mod12(pc - 9);
+            const variants = [
+                {
+                    name: label + ' (tvar E)',
+                    frets: eOff[q].map(f => f + e),
+                    fingers: e === 0 ? eFingOpen[q] : eFingBarre[q],
+                    baseFret: Math.max(1, e)
+                },
+                {
+                    name: label + ' (tvar A)',
+                    frets: aOff[q].map(f => f === -1 ? -1 : f + a),
+                    fingers: a === 0 ? aFingOpen[q] : aFingBarre[q],
+                    baseFret: Math.max(1, a)
+                }
+            ];
+            variants.sort((x, y) => x.baseFret - y.baseFret);
+            return variants;
+        }
 
-        const e = mod12(pc - 4);
-        const a = mod12(pc - 9);
-        const variants = [
-            {
-                name: label + ' (forme Mi)',
-                frets: eOff[q].map(f => f + e),
-                fingers: e === 0 ? eFingOpen[q] : eFingBarre[q],
-                baseFret: Math.max(1, e)
-            },
-            {
-                name: label + ' (forme La)',
-                frets: aOff[q].map(f => f === -1 ? -1 : f + a),
-                fingers: a === 0 ? aFingOpen[q] : aFingBarre[q],
-                baseFret: Math.max(1, a)
+        function getChordVariants(key) {
+            if (chordLibrary[key]) return chordLibrary[key];
+            const p = parseChordToken(key);
+            if (!p) return generateBarreVariants(0, '', key);
+            const root = letterPc(p.rl.length > 1 ? FR_MAP[p.rl] : p.rl, p.ra, false);
+            if (p.bl) {
+                const baseKey = noteName(root, false) + p.suffix;
+                if (chordLibrary[baseKey]) return chordLibrary[baseKey];
+                return generateBarreVariants(root, p.suffix, key);
             }
-        ];
-        variants.sort((x, y) => x.baseFret - y.baseFret);
-        return variants;
-    }
-
-    function getChordVariants(key) {
-        if (chordLibrary[key]) return chordLibrary[key];
-        const p = parseChordToken(key);
-        if (!p) return generateBarreVariants(0, '', key);
-        const root = letterPc(p.rl.length > 1 ? FR_MAP[p.rl] : p.rl, p.ra, false);
-        if (p.bl) {
-            const baseKey = noteName(root, false) + p.suffix;
-            if (chordLibrary[baseKey]) return chordLibrary[baseKey];
             return generateBarreVariants(root, p.suffix, key);
         }
-        return generateBarreVariants(root, p.suffix, key);
-    }
 
-    function getActiveChordData(key) {
-        const variants = getChordVariants(key);
-        const selectedIdx = chordVariantSelections[key] || 0;
-        return variants[selectedIdx] || variants[0];
-    }
-
-    function setChordVariant(key, variantIndex) {
-        chordVariantSelections[key] = variantIndex;
-        renderSongContent();
-    }
-
-    function variantLabel(variantName, display) {
-        const rest = variantName.replace(/^\S+/, '').trim();
-        return rest ? display + ' ' + rest : display;
-    }
-
-    function generateSVGContent(name, data) {
-        const width = 110;
-        const height = 130;
-        const startX = 20;
-        const startY = 28;
-        const stringSpacing = 12;
-        const fretSpacing = 18;
-        let svgElements = `<text x="${width/2}" y="16" font-family="Inter, sans-serif" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">${esc(name)}</text>`;
-
-        if (data.baseFret > 1) {
-            svgElements += `<text x="8" y="${startY + fretSpacing}" font-size="9" font-weight="bold" fill="currentColor">${data.baseFret}fr</text>`;
+        function getActiveChordData(key) {
+            const variants = getChordVariants(key);
+            const selectedIdx = chordVariantSelections[key] || 0;
+            return variants[selectedIdx] || variants[0];
         }
-        if (data.baseFret === 1) {
-            svgElements += `<rect x="${startX}" y="${startY}" width="${5 * stringSpacing}" height="3.5" fill="currentColor" rx="1"/>`;
-        } else {
-            svgElements += `<line x1="${startX}" y1="${startY}" x2="${startX + 5 * stringSpacing}" y2="${startY}" stroke="currentColor" stroke-width="2"/>`;
+
+        function setChordVariant(key, variantIndex) {
+            chordVariantSelections[key] = variantIndex;
+            renderSongContent();
         }
-        for (let f = 1; f <= 4; f++) {
-            const y = startY + f * fretSpacing;
-            svgElements += `<line x1="${startX}" y1="${y}" x2="${startX + 5 * stringSpacing}" y2="${y}" stroke="currentColor" stroke-opacity="0.3" stroke-width="1"/>`;
+
+        function variantLabel(variantName, display) {
+            const rest = variantName.replace(/^\S+/, '').trim();
+            return rest ? display + ' ' + rest : display;
         }
-        for (let s = 0; s < 6; s++) {
-            const x = startX + s * stringSpacing;
-            svgElements += `<line x1="${x}" y1="${startY}" x2="${x}" y2="${startY + 4 * fretSpacing}" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/>`;
-        }
-        for (let s = 0; s < 6; s++) {
-            const x = startX + s * stringSpacing;
-            const fret = data.frets[s];
-            const finger = data.fingers[s];
-            if (fret === -1) {
-                svgElements += `<text x="${x}" y="${startY - 4}" font-size="9" font-weight="bold" fill="currentColor" text-anchor="middle">×</text>`;
-            } else if (fret === 0) {
-                svgElements += `<circle cx="${x}" cy="${startY - 4}" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+
+        function generateSVGContent(name, data) {
+            const width = 110;
+            const height = 130;
+            const startX = 20;
+            const startY = 28;
+            const stringSpacing = 12;
+            const fretSpacing = 18;
+            let svgElements = `<text x="${width/2}" y="16" font-family="Inter, sans-serif" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">${esc(name)}</text>`;
+
+            if (data.baseFret > 1) {
+                svgElements += `<text x="8" y="${startY + fretSpacing}" font-size="9" font-weight="bold" fill="currentColor">${data.baseFret}fr</text>`;
+            }
+            if (data.baseFret === 1) {
+                svgElements += `<rect x="${startX}" y="${startY}" width="${5 * stringSpacing}" height="3.5" fill="currentColor" rx="1"/>`;
             } else {
-                const relFret = fret - (data.baseFret - 1);
-                if (relFret > 0 && relFret <= 4) {
-                    const dotY = startY + (relFret - 0.5) * fretSpacing;
-                    svgElements += `<circle cx="${x}" cy="${dotY}" r="5" fill="#d97706"/>`;
-                    if (finger > 0) {
-                        svgElements += `<text x="${x}" y="${dotY + 3}" font-size="8" font-weight="bold" fill="#ffffff" text-anchor="middle">${finger}</text>`;
+                svgElements += `<line x1="${startX}" y1="${startY}" x2="${startX + 5 * stringSpacing}" y2="${startY}" stroke="currentColor" stroke-width="2"/>`;
+            }
+            for (let f = 1; f <= 4; f++) {
+                const y = startY + f * fretSpacing;
+                svgElements += `<line x1="${startX}" y1="${y}" x2="${startX + 5 * stringSpacing}" y2="${y}" stroke="currentColor" stroke-opacity="0.3" stroke-width="1"/>`;
+            }
+            for (let s = 0; s < 6; s++) {
+                const x = startX + s * stringSpacing;
+                svgElements += `<line x1="${x}" y1="${startY}" x2="${x}" y2="${startY + 4 * fretSpacing}" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/>`;
+            }
+            for (let s = 0; s < 6; s++) {
+                const x = startX + s * stringSpacing;
+                const fret = data.frets[s];
+                const finger = data.fingers[s];
+                if (fret === -1) {
+                    svgElements += `<text x="${x}" y="${startY - 4}" font-size="9" font-weight="bold" fill="currentColor" text-anchor="middle">×</text>`;
+                } else if (fret === 0) {
+                    svgElements += `<circle cx="${x}" cy="${startY - 4}" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+                } else {
+                    const relFret = fret - (data.baseFret - 1);
+                    if (relFret > 0 && relFret <= 4) {
+                        const dotY = startY + (relFret - 0.5) * fretSpacing;
+                        svgElements += `<circle cx="${x}" cy="${dotY}" r="5" fill="#d97706"/>`;
+                        if (finger > 0) {
+                            svgElements += `<text x="${x}" y="${dotY + 3}" font-size="8" font-weight="bold" fill="#ffffff" text-anchor="middle">${finger}</text>`;
+                        }
                     }
                 }
             }
+            return `<svg width="${width}" height="${height}" class="text-slate-800 dark:text-slate-100">${svgElements}</svg>`;
         }
-        return `<svg width="${width}" height="${height}" class="text-slate-800 dark:text-slate-100">${svgElements}</svg>`;
-    }
 
-    function generateMiniSVG(display, key) {
-        return generateSVGContent(display, getActiveChordData(key));
-    }
+        function generateMiniSVG(display, key) {
+            return generateSVGContent(display, getActiveChordData(key));
+        }
 
-    function chordSpanHtml(info, tooltipClass) {
-        return `<span class="${tooltipClass}">${esc(info.display)}<span class="chord-tooltip">${generateMiniSVG(info.display, info.key)}</span></span>`;
-    }
+        function chordSpanHtml(info, tooltipClass) {
+            return `<span class="${tooltipClass}">${esc(info.display)}<span class="chord-tooltip">${generateMiniSVG(info.display, info.key)}</span></span>`;
+        }
 
-    const _wrapCanvas = document.createElement('canvas');
-    const _wrapCtx = _wrapCanvas.getContext('2d');
-    const _WRAP_FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
+        function renderSongContent() {
+            if (!currentSong) return;
+            const mode = currentSong.notation;
 
-    function textWidthPx(s, fontSize) {
-        _wrapCtx.font = fontSize + 'px ' + _WRAP_FONT;
-        return _wrapCtx.measureText(s).width;
-    }
+            const lines = currentSong.content.split('\n');
+            const processedLines = lines.map((rawLine, index) => {
+                const line = rawLine.replace(/\r$/, '');
+                const tooltipClass = index < 4 ? "chord-interactive tooltip-below" : "chord-interactive";
 
-    function availableTextWidth() {
-        const cs = getComputedStyle(songContainer);
-        const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-        return Math.max(120, songContainer.clientWidth - pad);
-    }
-
-    function groupChunksIntoRows(chunks, fontSize) {
-        const avail = availableTextWidth() - 1;
-        const cw = textWidthPx('0000000000', fontSize) / 10;
-        const rows = [];
-        let row = [], rowW = 0;
-        chunks.forEach(chk => {
-            const full = chk.c.length * cw;
-            const trail = Math.min(chk.c.length - chk.c.trimEnd().length,
-                                   chk.l.length - chk.l.trimEnd().length) * cw;
-            if (row.length > 0 && rowW + full - trail > avail) {
-                rows.push(row);
-                row = []; rowW = 0;
-            }
-            row.push(chk);
-            rowW += full;
-        });
-        if (row.length) rows.push(row);
-        return rows;
-    }
-
-    function chunkPair(cLine, lLine) {
-        const length = Math.max(cLine.length, lLine.length);
-        const cPad = cLine.padEnd(length, ' ');
-        const lPad = lLine.padEnd(length, ' ');
-
-        const starts = new Set();
-        starts.add(0);
-        starts.add(length);
-
-        if (lLine.trim()) {
-            let inW = false;
-            for (let i = 0; i < lPad.length; i++) {
-                const ch = lPad[i];
-                if (ch !== ' ' && !inW) {
-                    starts.add(i);
-                    inW = true;
-                } else if (ch === ' ') {
-                    inW = false;
+                if (SECTION_RE.test(line)) {
+                    return `<span class="section-header">${esc(line)}</span>`;
                 }
-            }
-        }
 
-        const chordRegex = /\S+/g;
-        let m;
-        while ((m = chordRegex.exec(cPad)) !== null) {
-            starts.add(m.index);
-        }
-
-        const sortedStarts = Array.from(starts).sort((a, b) => a - b);
-        const validStarts = [0];
-        for (let idx = 1; idx < sortedStarts.length - 1; idx++) {
-            const pos = sortedStarts[idx];
-            if (pos > 0 && pos < lPad.length) {
-                if (lPad[pos - 1] !== ' ' && lPad[pos] !== ' ') {
-                    continue;
-                }
-                if (cPad[pos - 1] !== ' ' && cPad[pos] !== ' ') {
-                    continue;
-                }
-            }
-            validStarts.push(pos);
-        }
-        validStarts.push(length);
-
-        const uniqueStarts = Array.from(new Set(validStarts)).sort((a, b) => a - b);
-        const chunks = [];
-        for (let i = 0; i < uniqueStarts.length - 1; i++) {
-            const st = uniqueStarts[i];
-            const en = uniqueStarts[i + 1];
-            chunks.push({
-                c: cPad.slice(st, en),
-                l: lPad.slice(st, en)
-            });
-        }
-        return chunks;
-    }
-
-    function renderSongContent() {
-        if (!currentSong) return;
-        const mode = currentSong.notation;
-        const lines = currentSong.content.split('\n');
-        const htmlParts = [];
-        let i = 0;
-
-        while (i < lines.length) {
-            const rawLine = lines[i];
-            const line = rawLine.replace(/\r$/, '');
-            const tooltipClass = i < 4 ? "chord-interactive tooltip-below" : "chord-interactive";
-
-            if (SECTION_RE.test(line)) {
-                htmlParts.push(`<div class="song-line-single"><span class="section-header">${esc(line)}</span></div>`);
-                i++;
-                continue;
-            }
-
-            if (TAB_RE.test(line)) {
-                htmlParts.push(`<div class="song-line-single">${esc(line)}</div>`);
-                i++;
-                continue;
-            }
-
-            if (isChordLine(line)) {
-                const nextRaw = (i + 1 < lines.length) ? lines[i + 1].replace(/\r$/, '') : null;
-                const nextIsLyrics = nextRaw !== null &&
-                                     nextRaw.trim() !== '' &&
-                                     !isChordLine(nextRaw) &&
-                                     !SECTION_RE.test(nextRaw) &&
-                                     !TAB_RE.test(nextRaw);
-
-                if (nextIsLyrics) {
-                    const cLine = line;
-                    const lLine = nextRaw;
-                    const chunks = chunkPair(cLine, lLine);
-                    const rows = groupChunksIntoRows(chunks, currentFontSize);
-
-                    rows.forEach(row => {
-                        const chunkHtmls = row.map(chk => {
-                            const cFormatted = mapChordLine(chk.c, tok => {
-                                const p = parseChordToken(tok);
-                                if (!p) return null;
-                                const info = chordInfo(p, transpositionOffset, mode);
-                                return {
-                                    plain: p.pre + info.display + p.post,
-                                    html: esc(p.pre) + chordSpanHtml(info, tooltipClass) + esc(p.post)
-                                };
-                            }, esc);
-
-                            const lFormatted = mapBracketChords(chk.l, {
-                                text: s => esc(s),
-                                chord: p => chordSpanHtml(chordInfo(p, transpositionOffset, mode), tooltipClass)
-                            });
-
-                            return `<span class="song-chunk"><span class="chord-row">${cFormatted}</span><span class="lyric-row">${lFormatted}</span></span>`;
-                        });
-
-                        htmlParts.push(`<div class="song-line-pair">${chunkHtmls.join('')}</div>`);
-                    });
-                    i += 2;
-                    continue;
-                } else {
-                    const cFormatted = mapChordLine(line, tok => {
+                if (isChordLine(line)) {
+                    return mapChordLine(line, tok => {
                         const p = parseChordToken(tok);
                         if (!p) return null;
                         const info = chordInfo(p, transpositionOffset, mode);
@@ -1436,803 +941,409 @@
                             html: esc(p.pre) + chordSpanHtml(info, tooltipClass) + esc(p.post)
                         };
                     }, esc);
-                    htmlParts.push(`<div class="song-line-single">${cFormatted}</div>`);
-                    i++;
-                    continue;
                 }
-            }
 
-            const lFormatted = mapBracketChords(line, {
-                text: s => esc(s),
-                chord: p => chordSpanHtml(chordInfo(p, transpositionOffset, mode), tooltipClass)
+                return mapBracketChords(line, {
+                    text: s => esc(s),
+                    chord: p => chordSpanHtml(chordInfo(p, transpositionOffset, mode), tooltipClass)
+                });
             });
-            htmlParts.push(`<div class="song-line-single">${lFormatted}</div>`);
-            i++;
+
+            songContainer.innerHTML = `
+                <pre class="song-pre max-w-4xl mx-auto" style="font-size: ${currentFontSize}px;">${processedLines.join('\n')}</pre>
+            `;
+
+            renderChordDiagrams(extractAllChords(currentSong.content, transpositionOffset, mode));
         }
 
-        songContainer.innerHTML = `
-            <pre class="song-pre max-w-4xl mx-auto" style="font-size: ${currentFontSize}px;">${htmlParts.join('')}</pre>
-        `;
+        function renderChordDiagrams(chords) {
+            if (chords.length === 0) {
+                chordDiagramsContainer.innerHTML = `<div class="text-center py-16 text-slate-400 text-xs" style="grid-column: 1 / -1;">Nebyly detekovány žádné akordy.</div>`;
+                return;
+            }
+            chordDiagramsContainer.innerHTML = chords.map(({ key, display }) => {
+                const variants = getChordVariants(key);
+                const currentIdx = chordVariantSelections[key] || 0;
+                const activeData = variants[currentIdx] || variants[0];
 
-        renderChordDiagrams(extractAllChords(currentSong.content, transpositionOffset, mode));
-    }
+                let variantButtons = '';
+                if (variants.length > 1) {
+                    variantButtons = `
+                        <div class="variant-selector">
+                            <span class="text-[10px] font-bold px-1 text-slate-500">Varianty:</span>
+                            ${variants.map((v, idx) => `
+                                <button onclick="setChordVariant('${key}', ${idx})" class="text-left px-2 py-0.5 text-[10px] rounded hover:bg-amber-500 hover:text-white transition ${idx === currentIdx ? 'bg-amber-500 text-white font-bold' : 'text-slate-700 dark:text-slate-300'}">
+                                    ${esc(variantLabel(v.name, display))}
+                                </button>
+                            `).join('')}
+                        </div>
+                    `;
+                }
 
-    function renderChordDiagrams(chords) {
-        if (chords.length === 0) {
-            chordDiagramsContainer.innerHTML = `<div class="text-center py-16 text-slate-400 text-xs" style="grid-column: 1 / -1;">Aucun accord détecté.</div>`;
-            return;
-        }
-        chordDiagramsContainer.innerHTML = chords.map(({ key, display }) => {
-            const variants = getChordVariants(key);
-            const currentIdx = chordVariantSelections[key] || 0;
-            const activeData = variants[currentIdx] || variants[0];
-
-            let variantButtons = '';
-            if (variants.length > 1) {
-                variantButtons = `
-                    <div class="variant-selector">
-                        <span class="text-[10px] font-bold px-1 text-slate-500">Variantes :</span>
-                        ${variants.map((v, idx) => `
-                            <button onclick="setChordVariant('${key}', ${idx})" class="text-left px-2 py-0.5 text-[10px] rounded hover:bg-amber-500 hover:text-white transition ${idx === currentIdx ? 'bg-amber-500 text-white font-bold' : 'text-slate-700 dark:text-slate-300'}">
-                                ${esc(variantLabel(v.name, display))}
-                            </button>
-                        `).join('')}
+                return `
+                    <div class="chord-card bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 flex flex-col items-center shadow-sm">
+                        ${generateSVGContent(display, activeData)}
+                        ${variantButtons}
                     </div>
                 `;
+            }).join('');
+        }
+
+        const ONLINE_INDEX_FILE = 'index.json';
+
+        const isLocalFile = (location.protocol === 'file:');
+        if (isLocalFile) {
+            onlineFolderBtn.disabled = true;
+            onlineFolderBtn.className = "flex items-center space-x-1.5 px-3.5 py-2 bg-slate-300 dark:bg-slate-600 text-slate-500 dark:text-slate-400 rounded-xl text-xs font-semibold cursor-not-allowed";
+            onlineFolderBtn.title = "Nedostupné: stránka je otevřena z lokálního souboru. Hostujte ji (např. GitHub Pages) pro online načítání písniček.";
+        }
+
+        function showDownloadLogo() {
+            const link = document.getElementById('logoLink');
+            link.href = link.dataset.zip;
+            link.setAttribute('download', link.dataset.zip);
+            link.setAttribute('aria-label', link.dataset.label);
+            link.classList.remove('bg-amber-500');
+            link.classList.add('bg-amber-600', 'hover:bg-amber-700');
+            document.getElementById('logoMusicSvg').classList.add('hidden');
+            document.getElementById('logoDownloadSvg').classList.remove('hidden');
+            document.getElementById('logoWrap').classList.add('is-online');
+        }
+
+        function songLabel(song) {
+            return song.artist && song.artist !== "Neznámý interpreta" ? `${song.title} – ${song.artist}` : song.title;
+        }
+
+        function refreshSongSelect() {
+            songSelect.innerHTML = songsDatabase.map((s, i) => `<option value="${i}">${esc(songLabel(s))}</option>`).join('');
+            const multi = songsDatabase.length >= 2;
+            songSelect.classList.toggle('hidden', !multi);
+            songTitleEl.classList.toggle('hidden', multi);
+            songArtistEl.classList.toggle('hidden', multi);
+        }
+
+        function setSongs(list) {
+            songsDatabase = list;
+            refreshSongSelect();
+            loadSong(songsDatabase[0]);
+        }
+
+        function selectSong(i) {
+            const idx = parseInt(i, 10);
+            const song = songsDatabase[idx];
+            if (!song) return;
+            if (currentSong && currentSong.content !== currentSong.savedContent &&
+                !confirm("Text aktuální písničky byl upraven a není uložený. Přesto přepnout písničku?")) {
+                songSelect.value = String(currentSong._dbIndex);
+                return;
+            }
+            loadSong(song);
+        }
+
+        async function listOnlineSongFiles() {
+            const res = await fetch(ONLINE_INDEX_FILE, { cache: 'no-store' });
+            if (res.ok) {
+                let data;
+                try { data = await res.json(); }
+                catch (e) { throw new Error(`Soubor ${ONLINE_INDEX_FILE} není platný JSON.`); }
+                const entries = Array.isArray(data) ? data : (data && Array.isArray(data.songs) ? data.songs : null);
+                if (!entries) throw new Error(`Soubor ${ONLINE_INDEX_FILE} musí obsahovat seznam názvů souborů .txt.`);
+                const files = entries.map(e => typeof e === 'string' ? e : (e && e.file)).filter(f => typeof f === 'string' && f.trim());
+                if (files.length === 0) throw new Error(`Seznam v souboru ${ONLINE_INDEX_FILE} je prázdný.`);
+                return files;
             }
 
-            return `
-                <div class="chord-card bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 flex flex-col items-center shadow-sm">
-                    ${generateSVGContent(display, activeData)}
-                    ${variantButtons}
-                </div>
-            `;
-        }).join('');
-    }
-
-    const ONLINE_INDEX_FILE = 'index.json';
-
-    const isLocalFile = (location.protocol === 'file:');
-    if (isLocalFile) {
-        onlineFolderBtn.disabled = true;
-        onlineFolderBtn.className = "flex items-center space-x-1.5 px-3.5 py-2 bg-slate-300 dark:bg-slate-600 text-slate-500 dark:text-slate-400 rounded-xl text-xs font-semibold cursor-not-allowed";
-        onlineFolderBtn.title = "Indisponible : la page est ouverte depuis un fichier local. Hébergez-la (ex: GitHub Pages) pour charger les chansons en ligne.";
-    }
-
-    function showDownloadLogo() {
-        const link = document.getElementById('logoLink');
-        link.href = link.dataset.zip;
-        link.setAttribute('download', link.dataset.zip);
-        link.setAttribute('aria-label', link.dataset.label);
-        link.classList.remove('bg-amber-500');
-        link.classList.add('bg-amber-600', 'hover:bg-amber-700');
-        document.getElementById('logoMusicSvg').classList.add('hidden');
-        document.getElementById('logoDownloadSvg').classList.remove('hidden');
-        document.getElementById('logoWrap').classList.add('is-online');
-    }
-
-    function songLabel(song) {
-        return song.artist && song.artist !== "Artiste inconnu" ? `${song.title} – ${song.artist}` : song.title;
-    }
-
-    function refreshSongSelect() {
-        songSelect.innerHTML = songsDatabase.map((s, i) => `<option value="${i}">${esc(songLabel(s))}</option>`).join('');
-        const multi = songsDatabase.length >= 2;
-        songSelect.classList.toggle('hidden', !multi);
-        songTitleEl.classList.toggle('hidden', multi);
-        songArtistEl.classList.toggle('hidden', multi);
-    }
-
-    function setSongs(list) {
-        songsDatabase = list;
-        refreshSongSelect();
-        loadSong(songsDatabase[0]);
-    }
-
-    async function selectSong(i) {
-        const idx = parseInt(i, 10);
-        const song = songsDatabase[idx];
-        if (!song) return;
-        if (currentSong && currentSong.content !== currentSong.savedContent &&
-            !(await askConfirm("Modifications non enregistrées", "Le texte de la chanson en cours a été modifié et n'est pas enregistré. Changer de chanson quand même ?", "Changer de chanson"))) {
-            songSelect.value = String(currentSong._dbIndex);
-            return;
-        }
-        loadSong(song);
-    }
-
-    async function listOnlineSongFiles() {
-        const res = await fetch(ONLINE_INDEX_FILE, { cache: 'no-store' });
-        if (res.ok) {
-            let data;
-            try { data = await res.json(); }
-            catch (e) { throw new Error(`Le fichier ${ONLINE_INDEX_FILE} n'est pas un JSON valide.`); }
-            const entries = Array.isArray(data) ? data : (data && Array.isArray(data.songs) ? data.songs : null);
-            if (!entries) throw new Error(`Le fichier ${ONLINE_INDEX_FILE} doit contenir une liste de noms de fichiers .txt.`);
-            const files = entries.map(e => typeof e === 'string' ? e : (e && e.file)).filter(f => typeof f === 'string' && f.trim());
-            if (files.length === 0) throw new Error(`La liste du fichier ${ONLINE_INDEX_FILE} est vide.`);
+            const host = location.hostname;
+            if (!/\.github\.io$/i.test(host)) {
+                throw new Error(`Soubor ${ONLINE_INDEX_FILE} nebyl nalezen (chyba ${res.status}).`);
+            }
+            const owner = host.replace(/\.github\.io$/i, '');
+            const segs = location.pathname.split('/').filter(Boolean);
+            if (segs.length && /\.[a-z0-9]+$/i.test(segs[segs.length - 1])) segs.pop();
+            const repo = segs.length ? segs[0] : host;
+            const sub = segs.slice(1).map(encodeURIComponent).join('/');
+            const api = `https://api.github.com/repos/${owner}/${repo}/contents${sub ? '/' + sub : ''}`;
+            const r = await fetch(api);
+            if (!r.ok) {
+                throw new Error(`Seznam písniček není dostupný (GitHub: chyba ${r.status}).`);
+            }
+            const items = await r.json();
+            const files = (Array.isArray(items) ? items : [])
+                .filter(it => it.type === 'file' && /\.txt$/i.test(it.name))
+                .map(it => it.name)
+                .sort((x, y) => x.localeCompare(y, 'cs'));
+            if (files.length === 0) throw new Error("V adresáři stránky nebyly nalezeny žádné soubory .txt.");
             return files;
         }
 
-        const host = location.hostname;
-        if (!/\.github\.io$/i.test(host)) {
-            throw new Error(`Fichier ${ONLINE_INDEX_FILE} introuvable (erreur ${res.status}).`);
-        }
-        const owner = host.replace(/\.github\.io$/i, '');
-        const segs = location.pathname.split('/').filter(Boolean);
-        if (segs.length && /\.[a-z0-9]+$/i.test(segs[segs.length - 1])) segs.pop();
-        const repo = segs.length ? segs[0] : host;
-        const sub = segs.slice(1).map(encodeURIComponent).join('/');
-        const api = `https://api.github.com/repos/${owner}/${repo}/contents${sub ? '/' + sub : ''}`;
-        const r = await fetch(api);
-        if (!r.ok) {
-            throw new Error(`Liste des chansons indisponible (GitHub : erreur ${r.status}).`);
-        }
-        const items = await r.json();
-        const files = (Array.isArray(items) ? items : [])
-            .filter(it => it.type === 'file' && /\.txt$/i.test(it.name))
-            .map(it => it.name)
-            .sort((x, y) => x.localeCompare(y, 'fr'));
-        if (files.length === 0) throw new Error("Aucun fichier .txt trouvé dans le dossier de la page.");
-        return files;
-    }
-
-    async function loadOnlineSongs() {
-        if (isLocalFile) return;
-        try {
-            const files = await listOnlineSongFiles();
-            const results = await Promise.allSettled(files.map(async (name) => {
-                const r = await fetch('Chansons/' + encodeURIComponent(name), { cache: 'no-store' });
-                if (!r.ok) throw new Error(name);
-                return parseSongText(name, await r.text());
-            }));
-            const songs = results.filter(r => r.status === 'fulfilled').map(r => r.value);
-            const failed = results.filter(r => r.status === 'rejected').map(r => r.reason.message);
-
-            if (songs.length === 0) throw new Error("Aucune chanson n'a pu être chargée.");
-            setSongs(songs);
-            showDownloadLogo();
-            if (failed.length > 0) showAlert("Chansons introuvables", "Non chargées : " + failed.join(', '));
-        } catch (err) {
-            showAlert("Chargement en ligne impossible", err.message || String(err));
-        }
-    }
-
-    // ---------- Identification GitHub et enregistrement par commit ----------
-    const ghKeyBtn = document.getElementById('ghKeyBtn');
-    const ghKeyBar = document.getElementById('ghKeyBar');
-    let ghToken = null;
-    try { ghToken = localStorage.getItem('songbook_gh_token') || null; } catch (e) {}
-
-    function ghRepoInfo() {
-        const host = location.hostname;
-        if (!/\.github\.io$/i.test(host)) {
-            throw new Error("Le dépôt GitHub ne peut être déduit que d'une page hébergée sur GitHub Pages (nom.github.io/dépôt/).");
-        }
-        const owner = host.replace(/\.github\.io$/i, '');
-        const segs = location.pathname.split('/').filter(Boolean);
-        if (segs.length && /\.[a-z0-9]+$/i.test(segs[segs.length - 1])) segs.pop();
-        const repo = segs.length ? segs[0] : host;
-        const dir = segs.slice(1).join('/');
-        return { owner, repo, dir };
-    }
-
-    function ghHeaders() {
-        return { 'Authorization': 'Bearer ' + ghToken, 'Accept': 'application/vnd.github+json' };
-    }
-
-    function updateGhKeyBtn() {
-        const on = !!ghToken;
-        if (ghKeyBar) ghKeyBar.style.display = on ? 'none' : '';
-        ghKeyBtn.title = on ? "Identifié sur GitHub (cliquer pour se déconnecter)" : "S'identifier sur GitHub";
-        saveBtn.title = on ? "Enregistrer sur GitHub (commit dans Chansons)" : "Enregistrer le texte modifié";
-    }
-
-    function setGhToken(t) {
-        ghToken = t || null;
-        try {
-            if (ghToken) localStorage.setItem('songbook_gh_token', ghToken);
-            else localStorage.removeItem('songbook_gh_token');
-        } catch (e) {}
-        updateGhKeyBtn();
-    }
-
-    async function ghError(res) {
-        let msg = 'erreur ' + res.status;
-        try { const d = await res.json(); if (d && d.message) msg += ' : ' + d.message; } catch (e) {}
-        if (res.status === 401) {
-            setGhToken(null);
-            msg += ' (jeton invalide ou expiré : identification retirée)';
-        } else if (res.status === 403 || res.status === 404) {
-            msg += ' (vérifiez que le jeton a la permission « Contents : Read and write » sur le dépôt)';
-        }
-        return new Error('GitHub, ' + msg);
-    }
-
-    async function toggleGithubAuth() {
-        if (ghToken) {
-            if (await askConfirm("GitHub", "Vous êtes identifié sur GitHub. Vous déconnecter ? Le bouton d'enregistrement retéléchargera alors les fichiers.", "Se déconnecter")) {
-                setGhToken(null);
-            }
-            return;
-        }
-        let info;
-        try { info = ghRepoInfo(); }
-        catch (err) { showAlert("Identification GitHub impossible", err.message); return; }
-        const t = prompt("Jeton d'accès personnel GitHub (permission « Contents : Read and write » sur " + info.owner + "/" + info.repo + ") :", "");
-        if (t === null || !t.trim()) return;
-        try {
-            const res = await fetch(`https://api.github.com/repos/${info.owner}/${info.repo}`, {
-                headers: { 'Authorization': 'Bearer ' + t.trim(), 'Accept': 'application/vnd.github+json' },
-                cache: 'no-store'
-            });
-            if (!res.ok) { ghToken = null; throw await ghError(res); }
-            const d = await res.json();
-            if (!d.permissions || !d.permissions.push) {
-                throw new Error("Ce jeton n'a pas le droit d'écrire dans " + info.owner + "/" + info.repo + ".");
-            }
-            setGhToken(t.trim());
-        } catch (err) {
-            showAlert("Identification GitHub impossible", (err && err.message) || String(err));
-        }
-    }
-
-    function ghB64(text) {
-        const bytes = new TextEncoder().encode(text);
-        let bin = '';
-        for (let i = 0; i < bytes.length; i += 0x8000) {
-            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-        }
-        return btoa(bin);
-    }
-
-    async function githubSaveSong(song) {
-        const { owner, repo, dir } = ghRepoInfo();
-        const path = (dir ? dir + '/' : '') + 'Chansons/' + song.filename;
-        const url = `https://api.github.com/repos/${owner}/${repo}/contents/` + path.split('/').map(encodeURIComponent).join('/');
-        let sha;
-        const g = await fetch(url, { headers: ghHeaders(), cache: 'no-store' });
-        if (g.ok) { sha = (await g.json()).sha; }
-        else if (g.status !== 404) { throw await ghError(g); }
-        const body = {
-            message: (sha ? 'Mise à jour : ' : 'Ajout : ') + song.filename,
-            content: ghB64(song.content)
-        };
-        if (sha) body.sha = sha;
-        const p = await fetch(url, {
-            method: 'PUT',
-            headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()),
-            body: JSON.stringify(body)
-        });
-        if (!p.ok) throw await ghError(p);
-    }
-
-    if (isLocalFile) {
-        ghKeyBtn.disabled = true;
-        ghKeyBtn.className = "flex items-center justify-center p-2 bg-slate-300 dark:bg-slate-600 text-slate-500 dark:text-slate-400 rounded-xl cursor-not-allowed";
-        ghKeyBtn.title = "Indisponible : la page est ouverte depuis un fichier local.";
-    }
-    updateGhKeyBtn();
-
-    pickFolderBtn.addEventListener('click', async () => {
-        if (window.showDirectoryPicker) {
+        async function loadOnlineSongs() {
+            if (isLocalFile) return;
             try {
-                const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-                await loadFromDirectoryHandle(dirHandle);
+                const files = await listOnlineSongFiles();
+                const results = await Promise.allSettled(files.map(async (name) => {
+                    const r = await fetch('Chansons/' + encodeURIComponent(name), { cache: 'no-store' });
+                    if (!r.ok) throw new Error(name);
+                    return parseSongText(name, await r.text());
+                }));
+                const songs = results.filter(r => r.status === 'fulfilled').map(r => r.value);
+                const failed = results.filter(r => r.status === 'rejected').map(r => r.reason.message);
+
+                if (songs.length === 0) throw new Error("Nepodařilo se načíst žádnou písničku.");
+                setSongs(songs);
+                showDownloadLogo();
+                if (failed.length > 0) showAlert("Nenalezené písničky", "Nenáčteno: " + failed.join(', '));
             } catch (err) {
-                if (err.name !== 'AbortError') fallbackFileInput.click();
-            }
-        } else {
-            fallbackFileInput.click();
-        }
-    });
-
-    fallbackFileInput.addEventListener('change', async (e) => {
-        processFileList(Array.from(e.target.files));
-    });
-
-    window.addEventListener('dragover', e => e.preventDefault());
-    window.addEventListener('drop', async (e) => {
-        e.preventDefault();
-        if (e.dataTransfer.files.length > 0) {
-            processFileList(Array.from(e.dataTransfer.files));
-        }
-    });
-
-    async function processFileList(files) {
-        const newSongs = [];
-        for (let file of files) {
-            if (file.name.endsWith('.txt')) {
-                const text = await file.text();
-                newSongs.push(parseSongText(file.name, text));
-            }
-        }
-        if (newSongs.length > 0) {
-            setSongs(newSongs);
-        }
-    }
-
-    async function loadFromDirectoryHandle(dirHandle) {
-        const newSongs = [];
-        for await (const entry of dirHandle.values()) {
-            if (entry.kind === 'file' && entry.name.endsWith('.txt')) {
-                const file = await entry.getFile();
-                const text = await file.text();
-                const song = parseSongText(file.name, text);
-                song.fileHandle = entry;
-                newSongs.push(song);
-            }
-        }
-        if (newSongs.length > 0) {
-            setSongs(newSongs);
-        }
-    }
-
-    function parseSongText(filename, text) {
-        const baseName = filename.replace(/\.txt$/i, '');
-        let title = baseName;
-        let artist = "Artiste inconnu";
-        
-        if (baseName.includes('-')) {
-            const lastDashIdx = baseName.lastIndexOf('-');
-            const rawTitle = baseName.substring(0, lastDashIdx);
-            const rawArtist = baseName.substring(lastDashIdx + 1);
-            
-            title = rawTitle.replace(/_/g, ' ').trim();
-            artist = rawArtist.replace(/_/g, ' ').trim();
-        } else if (baseName.includes('_')) {
-            const parts = baseName.split('_');
-            title = parts[0].replace(/_/g, ' ').trim();
-            artist = parts[1] ? parts[1].replace(/_/g, ' ').trim() : "Artiste inconnu";
-        }
-        
-        return {
-            id: baseName.toLowerCase().replace(/[^a-z0-9]/g, '_'),
-            filename: filename,
-            title: title,
-            artist: artist,
-            content: text
-        };
-    }
-
-    function toggleSidebar() {
-        isSidebarVisible = !isSidebarVisible;
-        if (isSidebarVisible) {
-            sidebar.classList.remove('hidden');
-            sidebarBtnText.textContent = "Masquer accords";
-        } else {
-            sidebar.classList.add('hidden');
-            sidebarBtnText.textContent = "Afficher accords";
-        }
-    }
-
-    let bottomBarVisible = true;
-    function toggleBottomBar() {
-        bottomBarVisible = !bottomBarVisible;
-        bottomBar.classList.toggle('hidden', !bottomBarVisible);
-        chevronDown.classList.toggle('hidden', !bottomBarVisible);
-        chevronUp.classList.toggle('hidden', bottomBarVisible);
-        bottomBarToggle.title = bottomBarVisible ? "Masquer les boutons du bas" : "Afficher les boutons du bas";
-    }
-
-    async function toggleFullScreen() {
-        try {
-            const doc = document;
-            if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
-                const el = doc.documentElement;
-                if (el.requestFullscreen) await el.requestFullscreen();
-                else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-                else throw new Error("non supportée par ce navigateur");
-            } else {
-                if (doc.exitFullscreen) await doc.exitFullscreen();
-                else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
-            }
-        } catch (err) {
-            showAlert("Plein écran", "Impossible de basculer en plein écran : " + (err.message || err));
-        }
-    }
-
-    function refreshFullScreenIcon() {
-        const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
-        fsExpand.classList.toggle('hidden', active);
-        fsCompress.classList.toggle('hidden', !active);
-        fullScreenBtn.title = active ? "Quitter le plein écran" : "Plein écran";
-    }
-    document.addEventListener('fullscreenchange', refreshFullScreenIcon);
-    document.addEventListener('webkitfullscreenchange', refreshFullScreenIcon);
-
-    function setChordColumns(n) {
-        chordColumns = n;
-        for (let i = 1; i <= 3; i++) {
-            document.getElementById('colBtn' + i).className = (i === n)
-                ? "px-2 py-0.5 rounded text-xs font-bold bg-amber-500 text-white"
-                : "px-2 py-0.5 rounded text-xs font-bold text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700";
-        }
-        chordDiagramsContainer.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
-        const widths = { 1: '11.5rem', 2: '20rem', 3: '28.5rem' };
-        sidebar.style.width = widths[n];
-    }
-
-    function transpose(delta) {
-        if (!currentSong) return;
-        transpositionOffset += delta;
-        transValEl.textContent = (transpositionOffset > 0 ? '+' : '') + transpositionOffset;
-        renderSongContent();
-    }
-
-    function changeFontSize(delta) {
-        currentFontSize = Math.max(12, Math.min(28, currentFontSize + delta));
-        if (currentSong) renderSongContent();
-    }
-
-    function loadSong(song) {
-        currentSong = Object.assign({}, song);
-        currentSong.savedContent = song.unsaved ? null : currentSong.content;
-        currentSong._dbIndex = songsDatabase.indexOf(song);
-        if (currentSong._dbIndex >= 0) songSelect.value = String(currentSong._dbIndex);
-        transpositionOffset = 0;
-        chordVariantSelections = {};
-        transValEl.textContent = '0';
-        songTitleEl.textContent = currentSong.title;
-        songArtistEl.textContent = currentSong.artist;
-        bottomBarToggle.classList.remove('hidden');
-
-        if (editBtn) editBtn.classList.remove('hidden');
-        if (isEditing) {
-            isEditing = false;
-            if (editIcon) {
-                editIcon.classList.remove('text-amber-500', 'dark:text-amber-400');
-                editIcon.classList.add('text-slate-600', 'dark:text-slate-300');
+                showAlert("Online načtení selhalo", err.message || String(err));
             }
         }
 
-        currentSong.notation = detectNotation(currentSong.content);
-        setNotationSlider(currentSong.notation);
-        updateSaveButton();
-
-        renderSongContent();
-        songContainer.scrollTop = 0;
-    }
-
-    function toggleAutoScroll() {
-        if (!currentSong) { showAlert("Attention", "Veuillez d'abord sélectionner une chanson."); return; }
-        isAutoScrolling = !isAutoScrolling;
-        if (isAutoScrolling) {
-            scrollToggleBtn.className = "flex items-center space-x-1.5 px-3.5 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-semibold shadow-sm transition";
-            scrollIcon.innerHTML = ICON_PAUSE;
-            speedBlock.classList.add('speed-hidden');
-            speedPendingReveal = false;
-            syncSpeedButtons(true);
-            scrollToggleBtn.title = "Pause";
-            scrollToggleBtn.setAttribute("aria-label", "Pause");
-            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-            startScrolling();
-        } else { stopScrolling(); }
-    }
-
-    function startScrolling() {
-        if (autoScrollInterval) cancelAnimationFrame(autoScrollInterval);
-        let pos = songContainer.scrollTop;
-        let last = null;
-        const step = (ts) => {
-            if (!isAutoScrolling) return;
-            if (last === null) last = ts;
-            const dt = Math.min(ts - last, 100);
-            last = ts;
-            if (Math.abs(songContainer.scrollTop - pos) > 2) pos = songContainer.scrollTop;
-            pos += parseFloat(scrollSpeedInput.value) * dt / 120;
-            songContainer.scrollTop = pos;
-            if (songContainer.scrollTop + songContainer.clientHeight >= songContainer.scrollHeight - 5) { stopScrolling(true); return; }
-            autoScrollInterval = requestAnimationFrame(step);
-        };
-        autoScrollInterval = requestAnimationFrame(step);
-    }
-
-    let speedPendingReveal = false;
-    const speedMinusBtn = document.getElementById('speedMinus');
-    const speedPlusBtn = document.getElementById('speedPlus');
-    const SPEED_BTN_BASE = "w-7 h-7 flex items-center justify-center text-white rounded-xl text-sm font-bold shadow-sm transition";
-
-    // Boutons - / + : même couleur que le bouton play (ambre au repos, rose pendant le défilement)
-    function syncSpeedButtons(playing) {
-        const cls = SPEED_BTN_BASE + (playing ? " bg-rose-500 hover:bg-rose-600" : " bg-amber-500 hover:bg-amber-600");
-        speedMinusBtn.className = cls;
-        speedPlusBtn.className = cls;
-    }
-
-    function changeSpeed(dir) {
-        const min = parseFloat(scrollSpeedInput.min);
-        const max = parseFloat(scrollSpeedInput.max);
-        const step = parseFloat(scrollSpeedInput.step) || 0.5;
-        let v = parseFloat(scrollSpeedInput.value) + dir * step;
-        v = Math.min(max, Math.max(min, v));
-        scrollSpeedInput.value = v;
-    }
-
-    function openChordsWindow() {
-        window.open('Accords.html', 'accords_window', 'width=640,height=820,resizable=yes,scrollbars=yes');
-    }
-
-    // Après une fin de chanson, la barre de vitesse (téléphones) réapparaît au prochain toucher de l'écran
-    document.addEventListener('pointerdown', (e) => {
-        if (!speedPendingReveal) return;
-        if (e.target && e.target.closest && e.target.closest('header')) return;
-        speedPendingReveal = false;
-        speedBlock.classList.remove('speed-hidden');
-    }, true);
-
-    function stopScrolling(keepSpeedHidden) {
-        isAutoScrolling = false;
-        if (autoScrollInterval) cancelAnimationFrame(autoScrollInterval);
-        scrollToggleBtn.className = "flex items-center space-x-1.5 px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition";
-        scrollIcon.innerHTML = ICON_PLAY;
-        syncSpeedButtons(false);
-        if (keepSpeedHidden === true) {
-            // Fin de chanson : on n'affiche pas la barre tout de suite (elle décalerait la dernière ligne)
-            speedPendingReveal = true;
-        } else {
-            speedPendingReveal = false;
-            speedBlock.classList.remove('speed-hidden');
-        }
-        scrollToggleBtn.title = "Défilement";
-        scrollToggleBtn.setAttribute("aria-label", "Défilement");
-    }
-
-    document.getElementById('themeToggle').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
-
-    function showAlert(title, message) {
-        document.getElementById('modalTitle').textContent = title;
-        document.getElementById('modalMessage').textContent = message;
-        document.getElementById('messageModal').classList.remove('hidden');
-    }
-    function closeModal() { document.getElementById('messageModal').classList.add('hidden'); }
-
-    // Confirmation dans la page (promesse) : fonctionne aussi en plein écran
-    function askConfirm(title, message, okLabel) {
-        return new Promise(resolve => {
-            const modal = document.getElementById('confirmModal');
-            const ok = document.getElementById('confirmOk');
-            const cancel = document.getElementById('confirmCancel');
-            const previous = document.activeElement;
-            document.getElementById('confirmTitle').textContent = title;
-            document.getElementById('confirmMessage').textContent = message;
-            ok.textContent = okLabel || 'OK';
-            const done = value => {
-                modal.classList.add('hidden');
-                document.removeEventListener('keydown', onKey, true);
-                ok.onclick = cancel.onclick = null;
-                if (previous && previous.focus) previous.focus();
-                resolve(value);
-            };
-            const onKey = e => {
-                e.stopPropagation();   // pas de raccourcis du carnet pendant la question
-                if (e.key === 'Escape') { e.preventDefault(); done(false); }
-                else if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === cancel ? ok : cancel).focus(); }
-            };
-            ok.onclick = () => done(true);
-            cancel.onclick = () => done(false);
-            document.addEventListener('keydown', onKey, true);
-            modal.classList.remove('hidden');
-            cancel.focus();
-        });
-    }
-
-    songContainer.addEventListener('pointerdown', () => {
-        if (isAutoScrolling) stopScrolling();
-    });
-
-    document.addEventListener('keydown', (e) => {
-        const tag = (e.target && e.target.tagName) || '';
-        if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
-        if (e.code === 'Space' || e.key === ' ') {
-            if (!currentSong) return;
-            e.preventDefault();
-            if (!e.repeat) toggleAutoScroll();
-        } else if (e.key === 'Enter') {
-            if (!currentSong) return;
-            e.preventDefault();
-            if (isAutoScrolling) {
-                const min = parseFloat(scrollSpeedInput.min);
-                const max = parseFloat(scrollSpeedInput.max);
-                const step = parseFloat(scrollSpeedInput.step) || 0.5;
-                let v = parseFloat(scrollSpeedInput.value) + step;
-                if (v > max + 1e-9) v = min;
-                scrollSpeedInput.value = v;
-            } else {
-                songContainer.scrollTo({ top: 0, behavior: 'instant' });
-            }
-        }
-    });
-    document.addEventListener('keyup', (e) => {
-        if (e.code === 'Space' && e.target && e.target.tagName === 'BUTTON') e.preventDefault();
-    });
-
-    let _lastW = 0, _rzTimer = null;
-    new ResizeObserver(() => {
-        const w = songContainer.clientWidth;
-        if (w === _lastW) return;
-        _lastW = w;
-        clearTimeout(_rzTimer);
-        _rzTimer = setTimeout(() => { if (currentSong && !isEditing) renderSongContent(); }, 150);
-    }).observe(songContainer);
-
-    window.onload = () => {
-        setChordColumns(2);
-    };
-
-    // ---------- Empêcher la mise en veille de l'écran ----------
-    let wakeLock = null;
-    async function requestWakeLock() {
-        try {
-            if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
-            wakeLock = await navigator.wakeLock.request('screen');
-            wakeLock.addEventListener('release', () => { wakeLock = null; });
-        } catch (e) { wakeLock = null; }
-    }
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') requestWakeLock();
-    });
-    ['click', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, requestWakeLock, { passive: true }));
-    requestWakeLock();
-
-    // ---------- Synchronisation de groupe (Firebase) — voir firebase_help.html ----------
-    // La configuration n'est pas dans ce fichier : elle est publiée par le site principal à partir d'un secret GitHub (voir secret.html).
-    const FIREBASE_CONFIG_URL = 'https://luctartier.github.io/chansons/firebase-config.json';
-    const FB_SDK = 'https://www.gstatic.com/firebasejs/12.0.0/';
-    const GROUP_MAX_AGE = 12 * 3600 * 1000;   // un groupe inactif depuis 12 h n'est plus proposé
-    const syncClientId = Math.random().toString(36).slice(2);
-    let fb = null, group = null, stopGroupListener = null, syncBusy = false;
-
-    document.head.insertAdjacentHTML('beforeend', `<style>
-        #syncBtn.in-group { box-shadow: 0 0 0 3px #22c55e; }
-        .sync-box { position: fixed; z-index: 60; background: #fff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 1rem; padding: 1rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,.25); }
-        .dark .sync-box { background: #1e293b; color: #f1f5f9; border-color: #475569; }
-        #syncDialog { top: 50%; left: 50%; transform: translate(-50%,-50%); width: min(20rem, 92vw); max-height: 85vh; overflow-y: auto; }
-        #syncDialog input, #syncDialog button { display: block; width: 100%; margin-top: .5rem; padding: .5rem .75rem; border-radius: .75rem; font-size: .9rem; }
-        #syncDialog input { border: 1px solid #94a3b8; background: transparent; color: inherit; }
-        #syncDialog button, #syncToast button { background: #0ea5e9; color: #fff; font-weight: 600; }
-        #syncDialog button.sync-cancel { background: #64748b; }
-        #syncToast { left: 50%; bottom: 5rem; transform: translateX(-50%); display: flex; gap: .75rem; align-items: center; font-size: .8rem; width: max-content; max-width: 92vw; }
-        #syncToast button { border-radius: .5rem; padding: .25rem .6rem; }
-    </style>`);
-
-    function syncEl(tag, props) { return Object.assign(document.createElement(tag), props); }
-
-    let toastTimer = null;
-    function syncToast(message) {
-        document.getElementById('syncToast')?.remove();
-        clearTimeout(toastTimer);
-        const t = syncEl('div', { id: 'syncToast', className: 'sync-box' });
-        t.setAttribute('role', 'status');
-        t.append(syncEl('span', { textContent: message }));
-        if (group) t.append(syncEl('button', { textContent: 'Quitter', onclick: leaveGroup }));
-        document.body.append(t);
-        toastTimer = setTimeout(() => t.remove(), 4000);
-    }
-
-    async function initFirebase() {
-        if (fb) return fb;
-        const res = await fetch(FIREBASE_CONFIG_URL, { cache: 'no-store' });
-        const config = res.ok ? await res.json() : null;
-        if (!config || !config.apiKey || !config.databaseURL)
-            throw new Error("Firebase n'est pas configuré. Suivez les étapes de secret.html.");
-        const [app, auth, db] = await Promise.all(['app', 'auth', 'database'].map(m => import(`${FB_SDK}firebase-${m}.js`)));
-        const instance = app.getApps()[0] || app.initializeApp(config);
-        await auth.signInAnonymously(auth.getAuth(instance));
-        fb = Object.assign({ database: db.getDatabase(instance) }, db);
-        return fb;
-    }
-
-    async function syncPressed() {
-        if (syncBusy || document.getElementById('syncDialog')) return;
-        if (isLocalFile) { showAlert("Synchronisation indisponible", "Hébergez la page (ex : GitHub Pages) pour passer en ligne."); return; }
-        syncBusy = true;
-        try {
-            if (!document.getElementById('logoWrap').classList.contains('is-online')) {
-                const unsaved = currentSong && currentSong.content !== currentSong.savedContent;
-                if (unsaved && !(await askConfirm("Modifications non enregistrées", "Passer en ligne remplacera la chanson en cours. Continuer ?", "Continuer"))) return;
-                await loadOnlineSongs();
-            }
-            await initFirebase();
-            if (group) await shareSong(); else await openGroupDialog();
-        } catch (err) {
-            showAlert("Synchronisation impossible", err.message || String(err));
-        } finally {
-            syncBusy = false;
-        }
-    }
-
-    async function openGroupDialog() {
-        const box = syncEl('div', { id: 'syncDialog', className: 'sync-box' });
-        box.setAttribute('role', 'dialog');
-        box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') box.remove(); });
-        const input = syncEl('input', { placeholder: 'Votre prénom', maxLength: 30, autocomplete: 'given-name' });
-        input.setAttribute('aria-label', 'Votre prénom');
-        try { input.value = localStorage.getItem('songbook_prenom') || ''; } catch (e) {}
-        const list = syncEl('div');
-        const button = (text, action, className = '') => syncEl('button', { type: 'button', textContent: text, className, onclick: action });
-
-        const enter = async (key, groupName) => {
-            const me = input.value.trim();
-            if (!me) { input.focus(); return; }
-            try { localStorage.setItem('songbook_prenom', me); } catch (e) {}
-            try {
-                const { database, ref, get, set, serverTimestamp } = fb;
-                if (!key) {
-                    key = me.toLowerCase().replace(/[.#$\[\]\/]/g, '_');
-                    const old = (await get(ref(database, 'groups/' + key))).val();
-                    if (old && Date.now() - old.updatedAt < GROUP_MAX_AGE &&
-                        !(await askConfirm("Groupe existant", `Un groupe « ${old.name} » existe déjà. Le remplacer ?`, "Remplacer"))) return;
-                    await set(ref(database, 'groups/' + key), { name: me, updatedAt: serverTimestamp() });
-                    groupName = me;
+        pickFolderBtn.addEventListener('click', async () => {
+            if (window.showDirectoryPicker) {
+                try {
+                    const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                    await loadFromDirectoryHandle(dirHandle);
+                } catch (err) {
+                    if (err.name !== 'AbortError') fallbackFileInput.click();
                 }
-                box.remove();
-                joinGroup(key, groupName, me);
-            } catch (err) { showAlert("Synchronisation impossible", err.message || String(err)); }
-        };
-
-        const showGroups = async () => {
-            list.textContent = 'Recherche des groupes…';
-            try {
-                const all = (await fb.get(fb.ref(fb.database, 'groups'))).val() || {};
-                const active = Object.entries(all).filter(([, g]) => Date.now() - g.updatedAt < GROUP_MAX_AGE);
-                list.textContent = active.length ? '' : "Aucun groupe actif. Démarrez-en un.";
-                active.forEach(([key, g]) => list.append(button('Groupe de ' + g.name, () => enter(key, g.name))));
-            } catch (err) { list.textContent = 'Erreur : ' + err.message; }
-        };
-
-        box.append(syncEl('strong', { textContent: 'Synchronisation de groupe' }), input,
-            button('Démarrer un groupe', () => enter()),
-            button('Rejoindre un groupe', showGroups), list,
-            button('Annuler', () => box.remove(), 'sync-cancel'));
-        document.body.append(box);
-        input.focus();
-    }
-
-    function joinGroup(key, name, me) {
-        group = { key, name, me };
-        const btn = document.getElementById('syncBtn');
-        btn.classList.add('in-group');
-        btn.title = `Envoyer ma chanson au groupe de ${name}`;
-        stopGroupListener = fb.onValue(fb.ref(fb.database, `groups/${key}/current`),
-            snap => receiveSong(snap.val()),
-            err => showAlert("Synchronisation interrompue", err.message));
-        syncToast(`Vous êtes dans le groupe de ${name}. Choisissez une chanson, puis touchez à nouveau l'icône pour la partager.`);
-    }
-
-    function leaveGroup() {
-        if (stopGroupListener) stopGroupListener();
-        group = stopGroupListener = null;
-        const btn = document.getElementById('syncBtn');
-        btn.classList.remove('in-group');
-        btn.title = 'Synchroniser avec un groupe';
-        syncToast('Vous avez quitté le groupe.');
-    }
-
-    async function shareSong() {
-        if (!currentSong || !currentSong.filename) { syncToast('Choisissez d\'abord une chanson.'); return; }
-        const { database, ref, update, serverTimestamp } = fb;
-        await update(ref(database, 'groups/' + group.key), {
-            name: group.name,
-            updatedAt: serverTimestamp(),
-            current: { file: currentSong.filename, transposition: transpositionOffset, by: group.me, client: syncClientId, at: serverTimestamp() }
+            } else {
+                fallbackFileInput.click();
+            }
         });
-        syncToast('Chanson partagée avec le groupe.');
-    }
 
-    async function receiveSong(data) {
-        if (!data || data.client === syncClientId) return;
-        const song = songsDatabase.find(s => s.filename === data.file);
-        if (!song) { showAlert("Chanson introuvable", `${data.by} a partagé « ${data.file} », absente de votre carnet.`); return; }
-        if (currentSong && currentSong.content !== currentSong.savedContent &&
-            !(await askConfirm("Modifications non enregistrées", `${data.by} partage une autre chanson. Abandonner vos modifications ?`, "Changer de chanson"))) return;
-        stopScrolling();
-        loadSong(song);
-        transpositionOffset = Number(data.transposition) || 0;
-        transValEl.textContent = (transpositionOffset > 0 ? '+' : '') + transpositionOffset;
-        renderSongContent();
-        syncToast(`Chanson partagée par ${data.by}.`);
-    }
-</script>
+        fallbackFileInput.addEventListener('change', async (e) => {
+            processFileList(Array.from(e.target.files));
+        });
+
+        window.addEventListener('dragover', e => e.preventDefault());
+        window.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length > 0) {
+                processFileList(Array.from(e.dataTransfer.files));
+            }
+        });
+
+        async function processFileList(files) {
+            const newSongs = [];
+            for (let file of files) {
+                if (file.name.endsWith('.txt')) {
+                    const text = await file.text();
+                    newSongs.push(parseSongText(file.name, text));
+                }
+            }
+            if (newSongs.length > 0) {
+                setSongs(newSongs);
+            }
+        }
+
+        async function loadFromDirectoryHandle(dirHandle) {
+            const newSongs = [];
+            for await (const entry of dirHandle.values()) {
+                if (entry.kind === 'file' && entry.name.endsWith('.txt')) {
+                    const file = await entry.getFile();
+                    const text = await file.text();
+                    const song = parseSongText(file.name, text);
+                    song.fileHandle = entry;
+                    newSongs.push(song);
+                }
+            }
+            if (newSongs.length > 0) {
+                setSongs(newSongs);
+            }
+        }
+
+        function parseSongText(filename, text) {
+            const baseName = filename.replace(/\.txt$/i, '');
+            let title = baseName;
+            let artist = "Neznámý interpreta";
+            
+            if (baseName.includes('-')) {
+                const lastDashIdx = baseName.lastIndexOf('-');
+                const rawTitle = baseName.substring(0, lastDashIdx);
+                const rawArtist = baseName.substring(lastDashIdx + 1);
+                
+                title = rawTitle.replace(/_/g, ' ').trim();
+                artist = rawArtist.replace(/_/g, ' ').trim();
+            } else if (baseName.includes('_')) {
+                const parts = baseName.split('_');
+                title = parts[0].replace(/_/g, ' ').trim();
+                artist = parts[1] ? parts[1].replace(/_/g, ' ').trim() : "Neznámý interpreta";
+            }
+            
+            return {
+                id: baseName.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+                filename: filename,
+                title: title,
+                artist: artist,
+                content: text
+            };
+        }
+
+        function toggleSidebar() {
+            isSidebarVisible = !isSidebarVisible;
+            if (isSidebarVisible) {
+                sidebar.classList.remove('hidden');
+                sidebarBtnText.textContent = "Skrýt akordy";
+            } else {
+                sidebar.classList.add('hidden');
+                sidebarBtnText.textContent = "Zobrazit akordy";
+            }
+        }
+
+        let bottomBarVisible = true;
+        function toggleBottomBar() {
+            bottomBarVisible = !bottomBarVisible;
+            bottomBar.classList.toggle('hidden', !bottomBarVisible);
+            chevronDown.classList.toggle('hidden', !bottomBarVisible);
+            chevronUp.classList.toggle('hidden', bottomBarVisible);
+            bottomBarToggle.title = bottomBarVisible ? "Skrýt dolní tlačítka" : "Zobrazit dolní tlačítka";
+        }
+
+        async function toggleFullScreen() {
+            try {
+                const doc = document;
+                if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+                    const el = doc.documentElement;
+                    if (el.requestFullscreen) await el.requestFullscreen();
+                    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+                    else throw new Error("není podporováno tímto prohlížečem");
+                } else {
+                    if (doc.exitFullscreen) await doc.exitFullscreen();
+                    else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+                }
+            } catch (err) {
+                showAlert("Celá obrazovka", "Přepnutí na celou obrazovku se nezdařilo: " + (err.message || err));
+            }
+        }
+
+        function refreshFullScreenIcon() {
+            const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            fsExpand.classList.toggle('hidden', active);
+            fsCompress.classList.toggle('hidden', !active);
+            fullScreenBtn.title = active ? "Ukončit celou obrazovku" : "Celá obrazovka";
+        }
+        document.addEventListener('fullscreenchange', refreshFullScreenIcon);
+        document.addEventListener('webkitfullscreenchange', refreshFullScreenIcon);
+
+        function setChordColumns(n) {
+            chordColumns = n;
+            for (let i = 1; i <= 3; i++) {
+                document.getElementById('colBtn' + i).className = (i === n)
+                    ? "px-2 py-0.5 rounded text-xs font-bold bg-amber-500 text-white"
+                    : "px-2 py-0.5 rounded text-xs font-bold text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700";
+            }
+            chordDiagramsContainer.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+            const widths = { 1: '11.5rem', 2: '20rem', 3: '28.5rem' };
+            sidebar.style.width = widths[n];
+        }
+
+        function transpose(delta) {
+            if (!currentSong) return;
+            transpositionOffset += delta;
+            transValEl.textContent = (transpositionOffset > 0 ? '+' : '') + transpositionOffset;
+            renderSongContent();
+        }
+
+        function changeFontSize(delta) {
+            currentFontSize = Math.max(12, Math.min(28, currentFontSize + delta));
+            if (currentSong) renderSongContent();
+        }
+
+        function loadSong(song) {
+            currentSong = Object.assign({}, song);
+            currentSong.savedContent = song.unsaved ? null : currentSong.content;
+            currentSong._dbIndex = songsDatabase.indexOf(song);
+            if (currentSong._dbIndex >= 0) songSelect.value = String(currentSong._dbIndex);
+            transpositionOffset = 0;
+            chordVariantSelections = {};
+            transValEl.textContent = '0';
+            songTitleEl.textContent = currentSong.title;
+            songArtistEl.textContent = currentSong.artist;
+            bottomBarToggle.classList.remove('hidden');
+
+            currentSong.notation = detectNotation(currentSong.content);
+            setNotationSlider(currentSong.notation);
+            updateSaveButton();
+
+            renderSongContent();
+            songContainer.scrollTop = 0;
+        }
+
+        function toggleAutoScroll() {
+            if (!currentSong) { showAlert("Pozor", "Nejprve vyberte písničku."); return; }
+            isAutoScrolling = !isAutoScrolling;
+            if (isAutoScrolling) {
+                scrollToggleBtn.className = "flex items-center space-x-1.5 px-3.5 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-semibold shadow-sm transition";
+                scrollIcon.innerHTML = ICON_PAUSE;
+                speedBlock.classList.add('speed-hidden');
+                scrollToggleBtn.title = "Pauza";
+                scrollToggleBtn.setAttribute("aria-label", "Pauza");
+                if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+                startScrolling();
+            } else { stopScrolling(); }
+        }
+
+        function startScrolling() {
+            if (autoScrollInterval) clearInterval(autoScrollInterval);
+            autoScrollInterval = setInterval(() => {
+                if (!isAutoScrolling) return;
+                songContainer.scrollTop += parseFloat(scrollSpeedInput.value);
+                if (songContainer.scrollTop + songContainer.clientHeight >= songContainer.scrollHeight - 5) toggleAutoScroll();
+            }, 120);
+        }
+
+        function stopScrolling() {
+            isAutoScrolling = false;
+            if (autoScrollInterval) clearInterval(autoScrollInterval);
+            scrollToggleBtn.className = "flex items-center space-x-1.5 px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition";
+            scrollIcon.innerHTML = ICON_PLAY;
+            speedBlock.classList.remove('speed-hidden');
+            scrollToggleBtn.title = "Rolování";
+            scrollToggleBtn.setAttribute("aria-label", "Rolování");
+        }
+
+        document.getElementById('themeToggle').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+
+        function showAlert(title, message) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('messageModal').classList.remove('hidden');
+        }
+        function closeModal() { document.getElementById('messageModal').classList.add('hidden'); }
+
+        songContainer.addEventListener('pointerdown', () => {
+            if (isAutoScrolling) stopScrolling();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName) || '';
+            if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+            if (e.code === 'Space' || e.key === ' ') {
+                if (!currentSong) return;
+                e.preventDefault();
+                if (!e.repeat) toggleAutoScroll();
+            } else if (e.key === 'Enter') {
+                if (!currentSong) return;
+                e.preventDefault();
+                if (isAutoScrolling) {
+                    const min = parseFloat(scrollSpeedInput.min);
+                    const max = parseFloat(scrollSpeedInput.max);
+                    const step = parseFloat(scrollSpeedInput.step) || 0.5;
+                    let v = parseFloat(scrollSpeedInput.value) + step;
+                    if (v > max + 1e-9) v = min;
+                    scrollSpeedInput.value = v;
+                } else {
+                    songContainer.scrollTo({ top: 0, behavior: 'instant' });
+                }
+            }
+        });
+        document.addEventListener('keyup', (e) => {
+            if (e.code === 'Space' && e.target && e.target.tagName === 'BUTTON') e.preventDefault();
+        });
+
+        window.onload = () => {
+            setChordColumns(2);
+        };
+
+    </script>
 </body>
 </html>
