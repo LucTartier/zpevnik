@@ -33,7 +33,8 @@ jobs:
           import json, os, zipfile
 
           dossier = os.environ['DOSSIER']
-          noms = sorted(f for f in os.listdir(dossier) if f.lower().endswith('.txt'))
+          noms = sorted(os.path.relpath(os.path.join(r, f), dossier).replace(os.sep, '/')
+                        for r, _, fs in os.walk(dossier) for f in fs if f.lower().endswith(('.txt', '.pdf')))
 
           # 1. Génération de index.json
           with open('index.json', 'w', encoding='utf-8') as f:
@@ -41,7 +42,7 @@ jobs:
 
           # 2. Génération de Chansons.zip
           with zipfile.ZipFile('Chansons.zip', 'w', zipfile.ZIP_DEFLATED) as zipf:
-              for nom in noms:
+              for nom in (n for n in noms if n.lower().endswith('.txt')):
                   chemin = os.path.join(dossier, nom)
                   zipf.write(chemin, arcname=nom)
           EOF
