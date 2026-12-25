@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accords</title>
+<style>
+    :root { --bg:#f8fafc; --panel:#ffffff; --fg:#1e293b; --muted:#64748b; --chip:#f1f5f9; --chip-h:#e2e8f0; --line:#e2e8f0; --card:#f8fafc; --amber:#f59e0b; --amber-h:#d97706; }
+    :root.dark { --bg:#0f172a; --panel:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --chip:#334155; --chip-h:#475569; --line:#334155; --card:rgba(51,65,85,.5); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); -webkit-text-size-adjust: 100%; }
+    button { font: inherit; color: inherit; border: 0; cursor: pointer; background: none; }
+    #bar { position: sticky; top: 0; z-index: 10; background: var(--panel); border-bottom: 1px solid var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.05); padding: 8px 10px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    #types { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); gap: 6px; }
+    #types.hidden { display: none; }
+    .grp { display: flex; align-items: center; gap: 6px; }
+    .lbl { font-size: 12px; color: var(--muted); }
+    .chip { padding: 4px 9px; border-radius: 8px; background: var(--chip); font-size: 12px; font-weight: 700; color: var(--muted); transition: background .15s, color .15s; }
+    .chip:hover { background: var(--chip-h); }
+    .chip.on { background: var(--amber); color: #fff; }
+    .chip.on:hover { background: var(--amber-h); }
+    #notes { display: flex; flex-wrap: wrap; gap: 4px; }
+    #notes .chip { min-width: 30px; text-align: center; padding: 5px 7px; font-size: 13px; }
+    .seg { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 2px; gap: 2px; }
+    .seg button { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .seg button.on { background: var(--amber); color: #fff; }
+    #toggleTypes { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 8px; background: var(--chip); font-size: 12px; font-weight: 700; margin-left: auto; }
+    #toggleTypes:hover { background: var(--chip-h); }
+    #toggleTypes svg { width: 12px; height: 12px; transition: transform .2s; }
+    #toggleTypes[aria-expanded="false"] svg { transform: rotate(180deg); }
+    #grid { display: grid; gap: 10px; justify-items: center; align-content: start; margin: 0 auto; padding: 12px; }
+    .card { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+    .card svg { color: var(--fg); max-width: 100%; height: auto; }
+    .vars { display: flex; gap: 4px; margin-top: 4px; min-height: 20px; }
+    .vp { width: 20px; height: 20px; border-radius: 6px; background: var(--chip); font-size: 10px; font-weight: 700; color: var(--muted); }
+    .vp:hover { background: var(--chip-h); }
+    .vp.on { background: var(--amber); color: #fff; }
+    .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); font-size: 13px; padding: 60px 0; }
+    @media (max-width: 639px) { .hide-sm { display: none; } #notes .chip { min-width: 26px; padding: 5px 5px; font-size: 12px; } }
+</style>
+</head>
+<body>
+<header id="bar">
+    <div class="row">
+        <div id="notes" role="group" aria-label="Note"></div>
+        <div class="grp">
+            <span class="lbl hide-sm">Notation :</span>
+            <div class="seg" id="notation" role="group" aria-label="Notation">
+                <button data-n="en" class="on">B</button><button data-n="fr">Si</button><button data-n="cz">H</button>
+            </div>
+        </div>
+        <div class="grp">
+            <span class="lbl hide-sm">Colonne(s)</span>
+            <div class="seg" id="cols" role="group" aria-label="Colonnes">
+                <button data-c="1">1</button><button data-c="2" class="on">2</button><button data-c="3">3</button>
+            </div>
+        </div>
+        <button id="toggleTypes" aria-expanded="true" title="Cacher / afficher les types d'accords">
+            <span>Types</span>
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l4-4 4 4"/></svg>
+        </button>
+    </div>
+    <div class="row" id="types" role="group" aria-label="Types d'accords"></div>
+</header>
+<main id="grid"></main>
+
+<script>
+    // Bibliothèque d'accords du carnet (positions de référence)
+    const chordLibrary = {
+        "C": [
+            { name: "C (Ouvert)", frets: [-1, 3, 2, 0, 1, 0], fingers: [-1, 3, 2, 0, 1, 0], baseFret: 1 },
+            { name: "C (Barré A)", frets: [-1, 3, 5, 5, 5, 3], fingers: [-1, 1, 3, 3, 3, 1], baseFret: 3 }
+        ],
+        "C/B": [
+            { name: "C/B (Stricte)", frets: [-1, 2, 2, 0, 1, 0], fingers: [-1, 2, 3, 0, 1, 0], baseFret: 1 },
+            { name: "C/B (Folk x-2-0-0-1-0)", frets: [-1, 2, 0, 0, 1, 0], fingers: [-1, 2, 0, 0, 1, 0], baseFret: 1 }
+        ],
+        "C/D": [
+            { name: "C/D (Ouvert x-x-0-0-1-0)", frets: [-1, -1, 0, 0, 1, 0], fingers: [-1, -1, 0, 0, 1, 0], baseFret: 1 },
+            { name: "C/D (Complet x-x-0-5-5-3)", frets: [-1, -1, 0, 5, 5, 3], fingers: [-1, -1, 0, 3, 4, 1], baseFret: 3 }
+        ],
+        "A": [
+            { name: "A (Ouvert)", frets: [-1, 0, 2, 2, 2, 0], fingers: [-1, 0, 1, 2, 3, 0], baseFret: 1 }
+        ],
+        "Am": [
+            { name: "Am (Ouvert)", frets: [-1, 0, 2, 2, 1, 0], fingers: [-1, 0, 2, 3, 1, 0], baseFret: 1 },
+            { name: "Am (Barré E)", frets: [5, 7, 7, 5, 5, 5], fingers: [1, 3, 4, 1, 1, 1], baseFret: 5 }
+        ],
+        "Asus4": [
+            { name: "Asus4", frets: [-1, 0, 2, 2, 3, 0], fingers: [-1, 0, 1, 2, 3, 0], baseFret: 1 }
+        ],
+        "G": [
+            { name: "G (Ouvert)", frets: [3, 2, 0, 0, 3, 3], fingers: [2, 1, 0, 0, 3, 4], baseFret: 1 },
+            { name: "G (Barré E)", frets: [3, 5, 5, 4, 3, 3], fingers: [1, 3, 4, 2, 1, 1], baseFret: 3 }
+        ],
+        "D": [
+            { name: "D (Ouvert)", frets: [-1, -1, 0, 2, 3, 2], fingers: [-1, -1, 0, 1, 3, 2], baseFret: 1 }
+        ],
+        "Dm": [
+            { name: "Dm (Ouvert)", frets: [-1, -1, 0, 2, 3, 1], fingers: [-1, -1, 0, 2, 3, 1], baseFret: 1 }
+        ],
+        "Dsus2": [
+            { name: "Dsus2", frets: [-1, -1, 0, 2, 3, 0], fingers: [-1, -1, 0, 1, 2, 0], baseFret: 1 }
+        ],
+        "Dsus4": [
+            { name: "Dsus4", frets: [-1, -1, 0, 2, 3, 3], fingers: [-1, -1, 0, 1, 2, 3], baseFret: 1 }
+        ],
+        "F": [
+            { name: "F (Barré)", frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1], baseFret: 1 }
+        ],
+        "E": [
+            { name: "E (Ouvert)", frets: [0, 2, 2, 1, 0, 0], fingers: [0, 2, 3, 1, 0, 0], baseFret: 1 }
+        ],
+        "Em": [
+            { name: "Em (Ouvert)", frets: [0, 2, 2, 0, 0, 0], fingers: [0, 2, 3, 0, 0, 0], baseFret: 1 }
+        ],
+        "E7": [
+            { name: "E7 (Ouvert)", frets: [0, 2, 0, 1, 0, 0], fingers: [0, 2, 0, 1, 0, 0], baseFret: 1 }
+        ],
+        "Bb": [
+            { name: "Bb (Barré)", frets: [-1, 1, 3, 3, 3, 1], fingers: [-1, 1, 2, 3, 4, 1], baseFret: 1 }
+        ],
+        "Bbm": [
+            { name: "Bbm (Barré)", frets: [1, 1, 3, 3, 2, 1], fingers: [1, 1, 3, 4, 2, 1], baseFret: 1 }
+        ],
+        "Bb7": [
+            { name: "Bb7", frets: [-1, 1, 3, 1, 3, 1], fingers: [-1, 1, 3, 1, 4, 1], baseFret: 1 }
+        ],
+        "B": [
+            { name: "B (Barré)", frets: [-1, 2, 4, 4, 4, 2], fingers: [-1, 1, 3, 3, 3, 1], baseFret: 2 }
+        ],
+        "Bm": [
+            { name: "Bm (Barré)", frets: [2, 2, 4, 4, 3, 2], fingers: [1, 1, 3, 4, 2, 1], baseFret: 2 }
+        ],
+        "B7": [
+            { name: "B7", frets: [-1, 2, 1, 2, 0, 2], fingers: [-1, 2, 1, 3, 0, 4], baseFret: 1 }
+        ],
+        "C5": [
+            { name: "C5 (forme La)", frets: [-1, 3, 5, 5, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 3 },
+            { name: "C5 (forme Mi)", frets: [8, 10, 10, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 8 }
+        ],
+        "C#5": [
+            { name: "C#5 (forme La)", frets: [-1, 4, 6, 6, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 4 },
+            { name: "C#5 (forme Mi)", frets: [9, 11, 11, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 9 }
+        ],
+        "D5": [
+            { name: "D5 (forme La)", frets: [-1, 5, 7, 7, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 5 },
+            { name: "D5 (forme Mi)", frets: [10, 12, 12, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 10 }
+        ],
+        "Eb5": [
+            { name: "Eb5 (forme La)", frets: [-1, 6, 8, 8, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 6 },
+            { name: "Eb5 (forme Mi)", frets: [11, 13, 13, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 11 }
+        ],
+        "E5": [
+            { name: "E5 (forme Mi)", frets: [0, 2, 2, -1, -1, -1], fingers: [0, 1, 2, -1, -1, -1], baseFret: 1 },
+            { name: "E5 (forme La)", frets: [-1, 7, 9, 9, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 7 }
+        ],
+        "F5": [
+            { name: "F5 (forme Mi)", frets: [1, 3, 3, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 1 },
+            { name: "F5 (forme La)", frets: [-1, 8, 10, 10, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 8 }
+        ],
+        "F#5": [
+            { name: "F#5 (forme Mi)", frets: [2, 4, 4, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 2 },
+            { name: "F#5 (forme La)", frets: [-1, 9, 11, 11, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 9 }
+        ],
+        "G5": [
+            { name: "G5 (forme Mi)", frets: [3, 5, 5, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 3 },
+            { name: "G5 (forme La)", frets: [-1, 10, 12, 12, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 10 }
+        ],
+        "Ab5": [
+            { name: "Ab5 (forme Mi)", frets: [4, 6, 6, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 4 },
+            { name: "Ab5 (forme La)", frets: [-1, 11, 13, 13, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 11 }
+        ],
+        "A5": [
+            { name: "A5 (forme La)", frets: [-1, 0, 2, 2, -1, -1], fingers: [-1, 0, 1, 2, -1, -1], baseFret: 1 },
+            { name: "A5 (forme Mi)", frets: [5, 7, 7, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 5 }
+        ],
+        "Bb5": [
+            { name: "Bb5 (forme La)", frets: [-1, 1, 3, 3, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 1 },
+            { name: "Bb5 (forme Mi)", frets: [6, 8, 8, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 6 }
+        ],
+        "B5": [
+            { name: "B5 (forme La)", frets: [-1, 2, 4, 4, -1, -1], fingers: [-1, 1, 3, 4, -1, -1], baseFret: 2 },
+            { name: "B5 (forme Mi)", frets: [7, 9, 9, -1, -1, -1], fingers: [1, 3, 4, -1, -1, -1], baseFret: 7 }
+        ],
+        "Asus2": [
+            { name: "Asus2", frets: [-1, 0, 2, 2, 0, 0], fingers: [-1, 0, 1, 2, 0, 0], baseFret: 1 }
+        ],
+        "Esus4": [
+            { name: "Esus4", frets: [0, 2, 2, 2, 0, 0], fingers: [0, 2, 3, 4, 0, 0], baseFret: 1 }
+        ],
+        "Gsus4": [
+            { name: "Gsus4", frets: [3, 3, 0, 0, 1, 3], fingers: [2, 3, 0, 0, 1, 4], baseFret: 1 }
+        ],
+        "A7": [
+            { name: "A7", frets: [-1, 0, 2, 0, 2, 0], fingers: [-1, 0, 2, 0, 3, 0], baseFret: 1 }
+        ],
+        "C7": [
+            { name: "C7", frets: [-1, 3, 2, 3, 1, 0], fingers: [-1, 3, 2, 4, 1, 0], baseFret: 1 }
+        ],
+        "D7": [
+            { name: "D7", frets: [-1, -1, 0, 2, 1, 2], fingers: [-1, -1, 0, 2, 1, 3], baseFret: 1 }
+        ],
+        "G7": [
+            { name: "G7", frets: [3, 2, 0, 0, 0, 1], fingers: [3, 2, 0, 0, 0, 1], baseFret: 1 }
+        ],
+        "Am7": [
+            { name: "Am7", frets: [-1, 0, 2, 0, 1, 0], fingers: [-1, 0, 2, 0, 1, 0], baseFret: 1 }
+        ],
+        "Dm7": [
+            { name: "Dm7", frets: [-1, -1, 0, 2, 1, 1], fingers: [-1, -1, 0, 2, 1, 1], baseFret: 1 }
+        ],
+        "Em7": [
+            { name: "Em7", frets: [0, 2, 0, 0, 0, 0], fingers: [0, 1, 0, 0, 0, 0], baseFret: 1 }
+        ],
+        "Bm7": [
+            { name: "Bm7", frets: [-1, 2, 0, 2, 0, 2], fingers: [-1, 1, 0, 2, 0, 3], baseFret: 1 }
+        ],
+        "Cmaj7": [
+            { name: "Cmaj7", frets: [-1, 3, 2, 0, 0, 0], fingers: [-1, 3, 2, 0, 0, 0], baseFret: 1 }
+        ],
+        "Dmaj7": [
+            { name: "Dmaj7", frets: [-1, -1, 0, 2, 2, 2], fingers: [-1, -1, 0, 1, 1, 1], baseFret: 1 }
+        ],
+        "Emaj7": [
+            { name: "Emaj7", frets: [0, 2, 1, 1, 0, 0], fingers: [0, 3, 1, 2, 0, 0], baseFret: 1 }
+        ],
+        "Fmaj7": [
+            { name: "Fmaj7", frets: [-1, -1, 3, 2, 1, 0], fingers: [-1, -1, 3, 2, 1, 0], baseFret: 1 }
+        ],
+        "Gmaj7": [
+            { name: "Gmaj7", frets: [3, 2, 0, 0, 0, 2], fingers: [2, 1, 0, 0, 0, 3], baseFret: 1 }
+        ],
+        "Amaj7": [
+            { name: "Amaj7", frets: [-1, 0, 2, 1, 2, 0], fingers: [-1, 0, 2, 1, 3, 0], baseFret: 1 }
+        ],
+        "Cadd9": [
+            { name: "Cadd9", frets: [-1, 3, 2, 0, 3, 0], fingers: [-1, 2, 1, 0, 3, 0], baseFret: 1 }
+        ],
+        "A6": [
+            { name: "A6", frets: [-1, 0, 2, 2, 2, 2], fingers: [-1, 0, 1, 1, 1, 1], baseFret: 1 }
+        ],
+        "D6": [
+            { name: "D6", frets: [-1, -1, 0, 2, 0, 2], fingers: [-1, -1, 0, 1, 0, 2], baseFret: 1 }
+        ],
+        "Bdim": [
+            { name: "Bdim", frets: [-1, 2, 3, 4, 3, -1], fingers: [-1, 1, 2, 4, 3, -1], baseFret: 1 }
+        ],
+        "Caug": [
+            { name: "Caug", frets: [-1, 3, 2, 1, 1, 0], fingers: [-1, 4, 3, 1, 1, 0], baseFret: 1 }
+        ],
+        "D/F#": [
+            { name: "D/F#", frets: [2, -1, 0, 2, 3, 2], fingers: [1, -1, 0, 2, 4, 3], baseFret: 1 }
+        ],
+        "G/B": [
+            { name: "G/B", frets: [-1, 2, 0, 0, 3, 3], fingers: [-1, 1, 0, 0, 3, 4], baseFret: 1 }
+        ],
+        "C/G": [
+            { name: "C/G", frets: [3, 3, 2, 0, 1, 0], fingers: [4, 3, 2, 0, 1, 0], baseFret: 1 }
+        ],
+        "Am/G": [
+            { name: "Am/G", frets: [3, 0, 2, 2, 1, 0], fingers: [4, 0, 2, 3, 1, 0], baseFret: 1 }
+        ],
+        "Csus4": [
+            { name: "Csus4 (Ouvert)", frets: [-1, 3, 3, 0, 1, 1], fingers: [-1, 3, 4, 0, 1, 1], baseFret: 1 },
+            { name: "Csus4 (forme La)", frets: [-1, 3, 5, 5, 6, 3], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 3 },
+            { name: "Csus4 (forme Mi)", frets: [8, 10, 10, 10, 8, 8], fingers: [1, 3, 4, 4, 1, 1], baseFret: 8 }
+        ],
+        "C6": [
+            { name: "C6 (forme La)", frets: [-1, 3, 5, 5, 5, 5], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 3 },
+            { name: "C6 (forme Ré)", frets: [-1, -1, 10, 12, 10, 12], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 10 }
+        ],
+        "Cdim7": [
+            { name: "Cdim7 (forme La)", frets: [-1, 3, 4, 2, 4, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 2 },
+            { name: "Cdim7 (forme Mi)", frets: [8, -1, 7, 8, 7, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 7 }
+        ],
+        "C#sus4": [
+            { name: "C#sus4 (forme La)", frets: [-1, 4, 6, 6, 7, 4], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 4 },
+            { name: "C#sus4 (forme Mi)", frets: [9, 11, 11, 11, 9, 9], fingers: [1, 3, 4, 4, 1, 1], baseFret: 9 }
+        ],
+        "C#6": [
+            { name: "C#6 (forme La)", frets: [-1, 4, 6, 6, 6, 6], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 4 },
+            { name: "C#6 (forme Ré)", frets: [-1, -1, 11, 13, 11, 13], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 11 }
+        ],
+        "C#dim7": [
+            { name: "C#dim7 (forme La)", frets: [-1, 4, 5, 3, 5, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 3 },
+            { name: "C#dim7 (forme Mi)", frets: [9, -1, 8, 9, 8, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 8 }
+        ],
+        "Ddim7": [
+            { name: "Ddim7 (forme La)", frets: [-1, 5, 6, 4, 6, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 4 },
+            { name: "Ddim7 (forme Mi)", frets: [10, -1, 9, 10, 9, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 9 }
+        ],
+        "Ebsus4": [
+            { name: "Ebsus4 (forme La)", frets: [-1, 6, 8, 8, 9, 6], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 6 },
+            { name: "Ebsus4 (forme Mi)", frets: [11, 13, 13, 13, 11, 11], fingers: [1, 3, 4, 4, 1, 1], baseFret: 11 }
+        ],
+        "Eb6": [
+            { name: "Eb6 (forme Ré)", frets: [-1, -1, 1, 3, 1, 3], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 1 },
+            { name: "Eb6 (forme La)", frets: [-1, 6, 8, 8, 8, 8], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 6 }
+        ],
+        "Ebdim7": [
+            { name: "Ebdim7 (forme La)", frets: [-1, 6, 7, 5, 7, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 5 },
+            { name: "Ebdim7 (forme Mi)", frets: [11, -1, 10, 11, 10, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 10 }
+        ],
+        "E6": [
+            { name: "E6 (Ouvert)", frets: [0, 2, 2, 1, 2, 0], fingers: [0, 2, 3, 1, 4, 0], baseFret: 1 },
+            { name: "E6 (forme Ré)", frets: [-1, -1, 2, 4, 2, 4], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 2 },
+            { name: "E6 (forme La)", frets: [-1, 7, 9, 9, 9, 9], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 7 }
+        ],
+        "Edim7": [
+            { name: "Edim7 (forme La)", frets: [-1, 7, 8, 6, 8, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 6 },
+            { name: "Edim7 (forme Mi)", frets: [12, -1, 11, 12, 11, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 11 }
+        ],
+        "Fsus4": [
+            { name: "Fsus4 (forme Mi)", frets: [1, 3, 3, 3, 1, 1], fingers: [1, 3, 4, 4, 1, 1], baseFret: 1 },
+            { name: "Fsus4 (forme La)", frets: [-1, 8, 10, 10, 11, 8], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 8 }
+        ],
+        "F6": [
+            { name: "F6 (forme Ré)", frets: [-1, -1, 3, 5, 3, 5], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 3 },
+            { name: "F6 (forme La)", frets: [-1, 8, 10, 10, 10, 10], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 8 }
+        ],
+        "Fdim7": [
+            { name: "Fdim7 (forme Mi)", frets: [1, -1, 0, 1, 0, -1], fingers: [3, -1, 0, 4, 0, -1], baseFret: 1 },
+            { name: "Fdim7 (forme La)", frets: [-1, 8, 9, 7, 9, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 7 }
+        ],
+        "F#sus4": [
+            { name: "F#sus4 (forme Mi)", frets: [2, 4, 4, 4, 2, 2], fingers: [1, 3, 4, 4, 1, 1], baseFret: 2 },
+            { name: "F#sus4 (forme La)", frets: [-1, 9, 11, 11, 12, 9], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 9 }
+        ],
+        "F#6": [
+            { name: "F#6 (forme Ré)", frets: [-1, -1, 4, 6, 4, 6], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 4 },
+            { name: "F#6 (forme La)", frets: [-1, 9, 11, 11, 11, 11], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 9 }
+        ],
+        "F#dim7": [
+            { name: "F#dim7 (forme Mi)", frets: [2, -1, 1, 2, 1, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 1 },
+            { name: "F#dim7 (forme La)", frets: [-1, 9, 10, 8, 10, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 8 }
+        ],
+        "G6": [
+            { name: "G6 (Ouvert)", frets: [3, 2, 0, 0, 0, 0], fingers: [2, 1, 0, 0, 0, 0], baseFret: 1 },
+            { name: "G6 (forme Ré)", frets: [-1, -1, 5, 7, 5, 7], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 5 },
+            { name: "G6 (forme La)", frets: [-1, 10, 12, 12, 12, 12], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 10 }
+        ],
+        "Gdim7": [
+            { name: "Gdim7 (forme Mi)", frets: [3, -1, 2, 3, 2, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 2 },
+            { name: "Gdim7 (forme La)", frets: [-1, 10, 11, 9, 11, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 9 }
+        ],
+        "Absus4": [
+            { name: "Absus4 (forme Mi)", frets: [4, 6, 6, 6, 4, 4], fingers: [1, 3, 4, 4, 1, 1], baseFret: 4 },
+            { name: "Absus4 (forme La)", frets: [-1, 11, 13, 13, 14, 11], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 11 }
+        ],
+        "Ab6": [
+            { name: "Ab6 (forme Ré)", frets: [-1, -1, 6, 8, 6, 8], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 6 },
+            { name: "Ab6 (forme La)", frets: [-1, 11, 13, 13, 13, 13], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 11 }
+        ],
+        "Abdim7": [
+            { name: "Abdim7 (forme Mi)", frets: [4, -1, 3, 4, 3, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 3 },
+            { name: "Abdim7 (forme La)", frets: [-1, 11, 12, 10, 12, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 10 }
+        ],
+        "Adim7": [
+            { name: "Adim7 (forme Mi)", frets: [5, -1, 4, 5, 4, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 4 },
+            { name: "Adim7 (forme La)", frets: [-1, 12, 13, 11, 13, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 11 }
+        ],
+        "Bbsus4": [
+            { name: "Bbsus4 (forme La)", frets: [-1, 1, 3, 3, 4, 1], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 1 },
+            { name: "Bbsus4 (forme Mi)", frets: [6, 8, 8, 8, 6, 6], fingers: [1, 3, 4, 4, 1, 1], baseFret: 6 }
+        ],
+        "Bb6": [
+            { name: "Bb6 (forme La)", frets: [-1, 1, 3, 3, 3, 3], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 1 },
+            { name: "Bb6 (forme Ré)", frets: [-1, -1, 8, 10, 8, 10], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 8 }
+        ],
+        "Bbdim7": [
+            { name: "Bbdim7 (forme La)", frets: [-1, 1, 2, 0, 2, -1], fingers: [-1, 2, 3, 0, 4, -1], baseFret: 1 },
+            { name: "Bbdim7 (forme Mi)", frets: [6, -1, 5, 6, 5, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 5 }
+        ],
+        "Bsus4": [
+            { name: "Bsus4 (forme La)", frets: [-1, 2, 4, 4, 5, 2], fingers: [-1, 1, 3, 3, 4, 1], baseFret: 2 },
+            { name: "Bsus4 (forme Mi)", frets: [7, 9, 9, 9, 7, 7], fingers: [1, 3, 4, 4, 1, 1], baseFret: 7 }
+        ],
+        "B6": [
+            { name: "B6 (forme La)", frets: [-1, 2, 4, 4, 4, 4], fingers: [-1, 1, 3, 3, 3, 3], baseFret: 2 },
+            { name: "B6 (forme Ré)", frets: [-1, -1, 9, 11, 9, 11], fingers: [-1, -1, 1, 3, 1, 4], baseFret: 9 }
+        ],
+        "Bdim7": [
+            { name: "Bdim7 (forme La)", frets: [-1, 2, 3, 1, 3, -1], fingers: [-1, 2, 3, 1, 4, -1], baseFret: 1 },
+            { name: "Bdim7 (forme Mi)", frets: [7, -1, 6, 7, 6, -1], fingers: [3, -1, 1, 4, 1, -1], baseFret: 6 }
+        ]
+    };
+
+    // Alias de saisie : Cmaj7 s'écrit aussi CM7
+    Object.keys(chordLibrary).forEach(k => {
+        const m = /^(.+)maj7$/.exec(k);
+        if (m && !chordLibrary[m[1] + 'M7']) chordLibrary[m[1] + 'M7'] = chordLibrary[k];
+    });
+
+
+    // ---------- Notes ----------
+    const NOTE_EN = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+    const FR_NAMES = ["Do", "Do#", "Ré", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"];
+    function mod12(n) { return ((n % 12) + 12) % 12; }
+    function noteName(pc, mode) {
+        pc = mod12(pc);
+        if (mode === 'fr') return FR_NAMES[pc];
+        if (mode === 'cz') { if (pc === 10) return 'B'; if (pc === 11) return 'H'; }
+        return NOTE_EN[pc];
+    }
+    function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+    // ---------- Types d'accords ----------
+    const DEFS = {
+        M:    { disp: '',     lib: '',     iv: [0,4,7],    req: [0,4],     has5: true },
+        m:    { disp: 'm',    lib: 'm',    iv: [0,3,7],    req: [0,3],     has5: true },
+        M7:   { disp: 'M7',   lib: 'maj7', iv: [0,4,7,11], req: [0,4,11],  has5: true },
+        '7':  { disp: '7',    lib: '7',    iv: [0,4,7,10], req: [0,4,10],  has5: true },
+        m7:   { disp: 'm7',   lib: 'm7',   iv: [0,3,7,10], req: [0,3,10],  has5: true },
+        sus2: { disp: 'sus2', lib: 'sus2', iv: [0,2,7],    req: [0,2],     has5: true },
+        sus4: { disp: 'sus4', lib: 'sus4', iv: [0,5,7],    req: [0,5],     has5: true },
+        p5:   { disp: '5',    lib: '5',    iv: [0,7],      req: [0,7],     has5: false, minStr: 3 },
+        add9: { disp: 'add9', lib: 'add9', iv: [0,2,4,7],  req: [0,2,4],   has5: true, pitch: 'above' },
+        add2: { disp: 'add2', lib: null,   iv: [0,2,4,7],  req: [0,2,4],   has5: true, pitch: 'below' },
+        six:  { disp: '6',    lib: '6',    iv: [0,4,7,9],  req: [0,4,9],   has5: true },
+        m6:   { disp: 'm6',   lib: null,   iv: [0,3,7,9],  req: [0,3,9],   has5: true },
+        dim:  { disp: 'dim',  lib: 'dim',  iv: [0,3,6],    req: [0,3,6],   has5: false },
+        dim7: { disp: 'dim7', lib: 'dim7', iv: [0,3,6,9],  req: [0,3,6,9], has5: false },
+        aug:  { disp: 'aug',  lib: 'aug',  iv: [0,4,8],    req: [0,4,8],   has5: false }
+    };
+
+    // Boutons de la 2e ligne (ordre d'affichage)
+    const TYPE_BUTTONS = [
+        { id: 'M',    label: 'M',              title: 'Majeur',                       chords: ['M'] },
+        { id: 'm',    label: 'm',              title: 'mineur',                       chords: ['m'] },
+        { id: '7',    label: '7',              title: 'Septième',                     chords: ['7'] },
+        { id: 'm7',   label: 'm7',             title: 'mineur septième',              chords: ['m7'] },
+        { id: 'sus2', label: 'sus2',           title: 'Suspendu 2',                   chords: ['sus2'] },
+        { id: 'sus4', label: 'sus4',           title: 'Suspendu 4',                   chords: ['sus4'] },
+        { id: 'p5',   label: '5',              title: 'Power chord (quinte)',         chords: ['p5'] },
+        { id: 'inv',  label: 'Basse inversée', title: 'Basse inversée (comme C/G) : renversements des accords M, m, M7, m7 choisis', chords: [] },
+        { id: 'add9', label: 'add9',           title: 'Ajouté 9',                     chords: ['add9'] },
+        { id: 'add2', label: 'add2',           title: 'Ajouté 2',                     chords: ['add2'] },
+        { id: 'M7',   label: 'M7',             title: 'Septième majeure',             chords: ['M7'] },
+        { id: 'six',  label: '6',              title: 'Sixte (6 et m6)',              chords: ['six', 'm6'] },
+        { id: 'dim',  label: 'dim',            title: 'Diminué (dim et dim7)',        chords: ['dim', 'dim7'] },
+        { id: 'aug',  label: 'aug',            title: 'Augmenté',                     chords: ['aug'] }
+    ];
+
+    // ---------- Générateur de positions ----------
+    const OPEN_PC = [4, 9, 2, 7, 11, 4];
+    const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+
+    function evaluateVoicing(frets, root, def, bass, relax) {
+        const snd = [];
+        for (let s = 0; s < 6; s++) if (frets[s] >= 0) snd.push(s);
+        const minStr = relax >= 1 ? 3 : (def.minStr || 4);
+        if (snd.length < minStr) return null;
+        if (snd[snd.length - 1] - snd[0] + 1 !== snd.length) return null;   // pas de corde étouffée au milieu
+
+        const pcs = new Set();
+        let lowPitch = 999, lowPc = -1;
+        const pitchOf = {};
+        snd.forEach(s => {
+            const pitch = OPEN_MIDI[s] + frets[s];
+            const pc = pitch % 12;
+            pcs.add(pc);
+            (pitchOf[pc] = pitchOf[pc] || []).push(pitch);
+            if (pitch < lowPitch) { lowPitch = pitch; lowPc = pc; }
+        });
+        for (const r of def.req) if (!pcs.has((root + r) % 12)) return null;
+        if (!(relax >= 2 && bass === root) && lowPc !== bass) return null;   // relax 2 : basse libre
+
+        if (def.pitch && relax < 3) {
+            const second = pitchOf[(root + 2) % 12];
+            const thirdPc = (root + (def.iv.includes(4) ? 4 : 3)) % 12;
+            const t = pitchOf[thirdPc];
+            if (!second || !t) return null;
+            const m2 = Math.min.apply(null, second), m3 = Math.min.apply(null, t);
+            if (def.pitch === 'above' && !(m2 > m3)) return null;
+            if (def.pitch === 'below' && !(m2 < m3)) return null;
+        }
+
+        const fr = snd.filter(s => frets[s] > 0);
+        const opens = snd.filter(s => frets[s] === 0).length;
+        const minF = fr.length ? Math.min.apply(null, fr.map(s => frets[s])) : 1;
+        const maxF = fr.length ? Math.max.apply(null, fr.map(s => frets[s])) : 1;
+        if (opens > 0 && maxF > 4) return null;
+
+        // Doigtés (avec barré si nécessaire)
+        const f0s = fr.filter(s => frets[s] === minF);
+        let barreOK = false;
+        if (f0s.length >= 2) {
+            barreOK = true;
+            for (let s = f0s[0]; s <= f0s[f0s.length - 1]; s++) if (frets[s] === 0) barreOK = false;
+        }
+        let barre = false;
+        if (fr.length > 4) { if (!barreOK) return null; barre = true; }
+        const fingers = [-1, -1, -1, -1, -1, -1];
+        snd.forEach(s => { if (frets[s] === 0) fingers[s] = 0; });
+        let used;
+        if (barre) {
+            f0s.forEach(s => fingers[s] = 1);
+            const others = fr.filter(s => frets[s] > minF).sort((a, b) => frets[a] - frets[b] || a - b);
+            if (others.length > 3) return null;
+            others.forEach((s, i) => fingers[s] = i + 2);
+            used = 1 + others.length;
+        } else {
+            const order = fr.slice().sort((a, b) => frets[a] - frets[b] || a - b);
+            order.forEach((s, i) => fingers[s] = i + 1);
+            used = order.length;
+        }
+
+        const baseFret = opens > 0 ? 1 : minF;
+        let score = 2 * snd.length;
+        if (def.has5 && pcs.has((root + 7) % 12)) score += 2;
+        let present = 0; def.iv.forEach(i => { if (pcs.has((root + i) % 12)) present++; });
+        score += 1.5 * present;
+        score += 0.7 * opens;
+        score -= barre ? 1.5 : 0;
+        score -= 0.8 * used;
+        score -= baseFret > 1 ? 0.7 * (baseFret - 1) : 0;
+        score -= 0.5 * (maxF - minF);
+        return { frets, fingers, baseFret, score };
+    }
+
+    function genVoicings(root, def, bass, relax) {
+        const chordPcs = new Set(def.iv.map(i => (root + i) % 12));
+        const out = [], seen = new Set();
+        for (let b = 1; b <= 9; b++) {
+            const opts = [];
+            for (let s = 0; s < 6; s++) {
+                const o = [-1];
+                if (b === 1 && chordPcs.has(OPEN_PC[s])) o.push(0);
+                for (let f = b; f <= b + 3; f++) if (chordPcs.has((OPEN_PC[s] + f) % 12)) o.push(f);
+                opts.push(o);
+            }
+            const cur = [0, 0, 0, 0, 0, 0];
+            (function rec(s) {
+                if (s === 6) {
+                    const key = cur.join(',');
+                    if (seen.has(key)) return;
+                    seen.add(key);
+                    const r = evaluateVoicing(cur.slice(), root, def, bass, relax);
+                    if (r) out.push(r);
+                    return;
+                }
+                for (const f of opts[s]) { cur[s] = f; rec(s + 1); }
+            })(0);
+        }
+        return out;
+    }
+
+    // Jusqu'à 3 positions de baseFret différents
+    function generateVariants(root, def, bass, label, already) {
+        let res = [];
+        const isSlash = bass !== root;
+        const ladder = isSlash ? [0, 1] : [0, 1, 2, 3];
+        for (const relax of ladder) {
+            res = genVoicings(root, def, bass, relax);
+            if (res.length) break;
+        }
+        res.sort((a, b) => b.score - a.score || a.baseFret - b.baseFret);
+        const chosen = already.slice();
+        const added = [];
+        for (const r of res) {
+            if (chosen.length >= 3) break;
+            if (chosen.some(c => c.baseFret === r.baseFret || c.frets.join() === r.frets.join())) continue;
+            r.name = label + (r.baseFret > 1 ? ' (case ' + r.baseFret + ')' : ' (position ouverte)');
+            chosen.push(r); added.push(r);
+        }
+        return added;
+    }
+
+    // Formes barrées du carnet (forme Mi / forme La) pour M, m, m7
+    function barreVariants(pc, q, label) {
+        const eOff = { 'M': [0, 2, 2, 1, 0, 0], 'm': [0, 2, 2, 0, 0, 0], 'm7': [0, 2, 0, 0, 0, 0] };
+        const eFingBarre = { 'M': [1, 3, 4, 2, 1, 1], 'm': [1, 3, 4, 1, 1, 1], 'm7': [1, 3, 1, 1, 1, 1] };
+        const eFingOpen = { 'M': [0, 2, 3, 1, 0, 0], 'm': [0, 2, 3, 0, 0, 0], 'm7': [0, 2, 0, 0, 0, 0] };
+        const aOff = { 'M': [-1, 0, 2, 2, 2, 0], 'm': [-1, 0, 2, 2, 1, 0], 'm7': [-1, 0, 2, 0, 1, 0] };
+        const aFingBarre = { 'M': [-1, 1, 3, 3, 3, 1], 'm': [-1, 1, 3, 4, 2, 1], 'm7': [-1, 1, 3, 1, 2, 1] };
+        const aFingOpen = { 'M': [-1, 0, 1, 2, 3, 0], 'm': [-1, 0, 2, 3, 1, 0], 'm7': [-1, 0, 2, 0, 1, 0] };
+        const e = mod12(pc - 4), a = mod12(pc - 9);
+        const v = [
+            { name: label + ' (forme Mi)', frets: eOff[q].map(f => f + e), fingers: e === 0 ? eFingOpen[q] : eFingBarre[q], baseFret: Math.max(1, e) },
+            { name: label + ' (forme La)', frets: aOff[q].map(f => f === -1 ? -1 : f + a), fingers: a === 0 ? aFingOpen[q] : aFingBarre[q], baseFret: Math.max(1, a) }
+        ];
+        v.sort((x, y) => x.baseFret - y.baseFret);
+        return v;
+    }
+
+    const variantCache = {};
+    function getVariants(root, typeId, bass) {
+        const def = DEFS[typeId];
+        const key = root + '|' + typeId + '|' + bass;
+        if (variantCache[key]) return variantCache[key];
+        const rootEn = NOTE_EN[root], bassEn = NOTE_EN[bass];
+        let variants = [];
+        if (def.lib !== null) {
+            const libKey = rootEn + def.lib + (bass !== root ? '/' + bassEn : '');
+            if (chordLibrary[libKey]) variants = chordLibrary[libKey].map(v => ({ name: v.name, frets: v.frets, fingers: v.fingers, baseFret: v.baseFret }));
+        }
+        const label = rootEn + def.disp + (bass !== root ? '/' + bassEn : '');
+        if (!variants.length && bass === root && (typeId === 'M' || typeId === 'm' || typeId === 'm7')) variants = barreVariants(root, typeId, label);
+        variants = variants.concat(generateVariants(root, def, bass, label, variants));
+        variantCache[key] = variants;
+        return variants;
+    }
+
+    // Liste des accords à afficher pour une note et un ensemble de types
+    function buildChordList(root, selected) {
+        const list = [];
+        TYPE_BUTTONS.forEach(tb => {
+            if (!selected.has(tb.id)) return;
+            if (tb.id === 'inv') {
+                let bases = ['M', 'm', 'M7', 'm7'].filter(t => selected.has(t));
+                if (!bases.length) bases = ['M', 'm'];
+                bases.forEach(t => {
+                    const def = DEFS[t];
+                    const third = mod12(root + (def.iv.includes(4) ? 4 : 3));
+                    [third, mod12(root + 7)].forEach(bp => list.push({ root, typeId: t, bass: bp }));
+                });
+            } else {
+                tb.chords.forEach(t => list.push({ root, typeId: t, bass: root }));
+            }
+        });
+        return list;
+    }
+
+    function chordDisplay(c, mode) {
+        return noteName(c.root, mode) + DEFS[c.typeId].disp + (c.bass !== c.root ? '/' + noteName(c.bass, mode) : '');
+    }
+
+    // ---------- Dessin SVG (identique au carnet) ----------
+    function generateSVGContent(name, data) {
+        const width = 110, height = 130, startX = 20, startY = 28, stringSpacing = 12, fretSpacing = 18;
+        let svg = `<text x="${width/2}" y="16" font-family="Inter, sans-serif" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">${esc(name)}</text>`;
+        if (data.baseFret > 1) svg += `<text x="8" y="${startY + fretSpacing}" font-size="9" font-weight="bold" fill="currentColor">${data.baseFret}fr</text>`;
+        if (data.baseFret === 1) svg += `<rect x="${startX}" y="${startY}" width="${5 * stringSpacing}" height="3.5" fill="currentColor" rx="1"/>`;
+        else svg += `<line x1="${startX}" y1="${startY}" x2="${startX + 5 * stringSpacing}" y2="${startY}" stroke="currentColor" stroke-width="2"/>`;
+        for (let f = 1; f <= 4; f++) {
+            const y = startY + f * fretSpacing;
+            svg += `<line x1="${startX}" y1="${y}" x2="${startX + 5 * stringSpacing}" y2="${y}" stroke="currentColor" stroke-opacity="0.3" stroke-width="1"/>`;
+        }
+        for (let s = 0; s < 6; s++) {
+            const x = startX + s * stringSpacing;
+            svg += `<line x1="${x}" y1="${startY}" x2="${x}" y2="${startY + 4 * fretSpacing}" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/>`;
+        }
+        for (let s = 0; s < 6; s++) {
+            const x = startX + s * stringSpacing, fret = data.frets[s], finger = data.fingers[s];
+            if (fret === -1) svg += `<text x="${x}" y="${startY - 4}" font-size="9" font-weight="bold" fill="currentColor" text-anchor="middle">×</text>`;
+            else if (fret === 0) svg += `<circle cx="${x}" cy="${startY - 4}" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+            else {
+                const rel = fret - (data.baseFret - 1);
+                if (rel > 0 && rel <= 4) {
+                    const dotY = startY + (rel - 0.5) * fretSpacing;
+                    svg += `<circle cx="${x}" cy="${dotY}" r="5" fill="#d97706"/>`;
+                    if (finger > 0) svg += `<text x="${x}" y="${dotY + 3}" font-size="8" font-weight="bold" fill="#ffffff" text-anchor="middle">${finger}</text>`;
+                }
+            }
+        }
+        return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${svg}</svg>`;
+    }
+
+    // ---------- Interface ----------
+    if (typeof document !== 'undefined') {
+        let sel = 0, notation = 'en', cols = 2;
+        const selected = new Set(['M', 'm', 'M7', 'm7']);   // choix par défaut, conservés quand on change de note
+        const variantSel = {};
+
+        const notesEl = document.getElementById('notes');
+        const typesEl = document.getElementById('types');
+        const gridEl = document.getElementById('grid');
+        const toggleBtn = document.getElementById('toggleTypes');
+
+        // Thème : celui du carnet s'il est accessible, sinon celui du système
+        let dark = null;
+        try { if (window.opener && window.opener.document) dark = window.opener.document.documentElement.classList.contains('dark'); } catch (e) {}
+        if (dark === null) dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', !!dark);
+
+        function renderNotes() {
+            notesEl.innerHTML = NOTE_EN.map((_, pc) =>
+                `<button class="chip${pc === sel ? ' on' : ''}" data-pc="${pc}">${esc(noteName(pc, notation))}</button>`).join('');
+        }
+        function renderTypes() {
+            typesEl.innerHTML = TYPE_BUTTONS.map(t =>
+                `<button class="chip${selected.has(t.id) ? ' on' : ''}" data-t="${t.id}" title="${esc(t.title)}">${esc(t.label)}</button>`).join('');
+        }
+        function renderGrid() {
+            gridEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+            gridEl.style.maxWidth = (cols * 15) + 'rem';
+            const list = buildChordList(sel, selected);
+            if (!list.length) { gridEl.innerHTML = '<div class="empty">Choisir au moins un type d\'accord.</div>'; return; }
+            gridEl.innerHTML = list.map(c => {
+                const key = c.root + '|' + c.typeId + '|' + c.bass;
+                const variants = getVariants(c.root, c.typeId, c.bass);
+                const name = chordDisplay(c, notation);
+                if (!variants.length) return `<div class="card"><div class="empty" style="padding:30px 0">${esc(name)}<br>—</div></div>`;
+                const idx = Math.min(variantSel[key] || 0, variants.length - 1);
+                const pills = variants.length > 1
+                    ? variants.map((v, i) => `<button class="vp${i === idx ? ' on' : ''}" data-k="${key}" data-i="${i}" title="${esc(v.name)}">${i + 1}</button>`).join('')
+                    : '';
+                return `<div class="card">${generateSVGContent(name, variants[idx])}<div class="vars">${pills}</div></div>`;
+            }).join('');
+        }
+
+        notesEl.addEventListener('click', e => {
+            const b = e.target.closest('button[data-pc]'); if (!b) return;
+            sel = +b.dataset.pc; renderNotes(); renderGrid();
+        });
+        typesEl.addEventListener('click', e => {
+            const b = e.target.closest('button[data-t]'); if (!b) return;
+            const id = b.dataset.t;
+            if (selected.has(id)) selected.delete(id); else selected.add(id);
+            b.classList.toggle('on', selected.has(id)); renderGrid();
+        });
+        document.getElementById('notation').addEventListener('click', e => {
+            const b = e.target.closest('button[data-n]'); if (!b) return;
+            notation = b.dataset.n;
+            document.querySelectorAll('#notation button').forEach(x => x.classList.toggle('on', x === b));
+            renderNotes(); renderGrid();
+        });
+        document.getElementById('cols').addEventListener('click', e => {
+            const b = e.target.closest('button[data-c]'); if (!b) return;
+            cols = +b.dataset.c;
+            document.querySelectorAll('#cols button').forEach(x => x.classList.toggle('on', x === b));
+            renderGrid();
+        });
+        gridEl.addEventListener('click', e => {
+            const b = e.target.closest('button[data-k]'); if (!b) return;
+            variantSel[b.dataset.k] = +b.dataset.i; renderGrid();
+        });
+        toggleBtn.addEventListener('click', () => {
+            const hidden = typesEl.classList.toggle('hidden');
+            toggleBtn.setAttribute('aria-expanded', String(!hidden));
+        });
+
+        renderNotes(); renderTypes(); renderGrid();
+    }
+</script>
+</body>
+</html>
