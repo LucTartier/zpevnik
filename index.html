@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.52 — généré le 2026-12-25 à 10:20 UTC -->
+<!-- Carnet de chants — version 1.6 — généré le 2026-12-25 à 16:35 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -1581,10 +1581,11 @@
         if (isLocalFile) return;
         try {
             const files = await listOnlineSongFiles();
-            const results = await Promise.allSettled(files.map(async (name) => {
-                const r = await fetch('Chansons/' + encodeURIComponent(name), { cache: 'no-store' });
+            pdfPaths = files.filter(f => /\.pdf$/i.test(f));
+            const results = await Promise.allSettled(files.filter(f => !/\.pdf$/i.test(f)).map(async (name) => {
+                const r = await fetch('Chansons/' + encPath(name), { cache: 'no-store' });
                 if (!r.ok) throw new Error(name);
-                return parseSongText(name, await r.text());
+                return Object.assign(parseSongText(name.split('/').pop(), await r.text()), { filename: name, online: true });
             }));
             const songs = results.filter(r => r.status === 'fulfilled').map(r => r.value);
             const failed = results.filter(r => r.status === 'rejected').map(r => r.reason.message);
@@ -1922,6 +1923,7 @@
             if (last === null) last = ts;
             const dt = Math.min(ts - last, 100);
             last = ts;
+            if (touching || performance.now() < holdUntil) { pos = songContainer.scrollTop; autoScrollInterval = requestAnimationFrame(step); return; }
             if (Math.abs(songContainer.scrollTop - pos) > 2) pos = songContainer.scrollTop;
             pos += parseFloat(scrollSpeedInput.value) * dt / 120;
             songContainer.scrollTop = pos;
@@ -2020,9 +2022,13 @@
         });
     }
 
-    songContainer.addEventListener('pointerdown', () => {
-        if (isAutoScrolling) stopScrolling();
-    });
+    // Pendant un toucher (et son élan), le défilement automatique laisse la main puis reprend.
+    let touching = false, holdUntil = 0;
+    songContainer.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(t => songContainer.addEventListener(t, e => {
+        touching = e.touches.length > 0; holdUntil = performance.now() + 250;
+    }, { passive: true }));
+    songContainer.addEventListener('scroll', () => { if (performance.now() < holdUntil) holdUntil = performance.now() + 250; }, { passive: true });
 
     document.addEventListener('keydown', (e) => {
         const tag = (e.target && e.target.tagName) || '';
@@ -2273,7 +2279,7 @@
     const plBtn = iconBtn('M4 6h12M4 11h12M4 16h7M18 14v7M14.500 17.500h7', 'Playlist', () => playlistPressed());
     plBtn.id = 'plBtn';
     head.append(carnetSelect, syncEl('small', { textContent: 'v' + version }),
-        iconBtn('M12 15V4M7 9l5-5 5 5M5 20h14', 'Ouvrir un fichier', () => { hideResults(); fallbackFileInput.click(); }),
+        iconBtn('M12 15V4M7 9l5-5 5 5M5 20h14', 'Envoyer vers le dépôt', () => uploadInput.click()),
         iconBtn('M3 6h6l2 2h10v11H3z', 'Ouvrir Dossier', () => { hideResults(); document.getElementById('pickFolderBtn').click(); }),
         plBtn,
         iconBtn('M6 6l12 12M18 6L6 18', 'Fermer', () => hideResults()));
@@ -2315,7 +2321,27 @@
         const q = fold(search.value);
         rows.textContent = '';
         plBtn.classList.toggle('on', !!picked);
-        songsDatabase.filter(song => fold(songLabel(song)).includes(q)).forEach(song => {
+        const repo = !allSongs;
+        const inDir = path => q || !repo || path.slice(0, path.lastIndexOf('/') + 1) === curDir || !path.includes('/') && !curDir;
+        const folderRow = (text, target) => {
+            const r = syncEl('div', { className: 'lib-row' });
+            r.append(syncEl('span', { textContent: text, onclick: () => { curDir = target; showResults(); } }));
+            rows.append(r);
+        };
+        if (repo && !q) {
+            if (curDir) folderRow('↑ ' + tr('Dossier parent'), curDir.replace(/[^/]+\/$/, ''));
+            const paths = songsDatabase.filter(x => x.online).map(x => x.filename).concat(pdfPaths);
+            new Set(paths.filter(p => p.startsWith(curDir) && p.slice(curDir.length).includes('/')).map(p => p.slice(curDir.length).split('/')[0]))
+                .forEach(name => folderRow('📁 ' + name, curDir + name + '/'));
+        }
+        if (repo) pdfPaths.filter(p => inDir(p) && fold(p).includes(q)).forEach(path => {
+            const r = syncEl('div', { className: 'lib-row' });
+            r.append(syncEl('span', { textContent: path.split('/').pop(), onclick: () => openRepoPdf(path) }),
+                iconBtn('M12 4v11M7 10l5 5 5-5M5 20h14', 'Télécharger', () => syncEl('a', { href: 'Chansons/' + encPath(path), download: path.split('/').pop() }).click()));
+            if (!picked) r.append(iconBtn(TRASH, 'Supprimer du dépôt', () => deleteFromRepo(path)));
+            rows.append(r);
+        });
+        songsDatabase.filter(song => inDir(song.online ? song.filename : '') && fold(songLabel(song)).includes(q)).forEach(song => {
             const row = syncEl('div', { className: 'lib-row' });
             let box;
             const label = syncEl('span', { textContent: songLabel(song), onclick: async () => {
@@ -2330,15 +2356,8 @@
                 box = syncEl('input', { type: 'checkbox', checked: picked.has(song.filename),
                     onchange: () => box.checked ? picked.add(song.filename) : picked.delete(song.filename) });
                 row.append(box);
-            } else if (!allSongs) {
-                row.append(iconBtn('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6', 'Retirer de la liste (jusqu\'au rechargement)', () => {
-                    if (songsDatabase.length < 2) return;
-                    songsDatabase.splice(songsDatabase.indexOf(song), 1);
-                    songsDatabase.forEach((x, i) => x._dbIndex = i);
-                    refreshSongSelect();
-                    if (song === currentSong) loadSong(songsDatabase[0]); else songSelect.value = String(currentSong._dbIndex);
-                    showResults();
-                }));
+            } else if (repo && song.online) {
+                row.append(iconBtn(TRASH, 'Supprimer du dépôt', () => deleteFromRepo(song.filename)));
             }
             rows.append(row);
         });
@@ -2390,7 +2409,7 @@
             if (!window.JSZip) await new Promise((ok, ko) => document.head.append(syncEl('script', { src: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', onload: ok, onerror: () => ko(new Error('JSZip indisponible')) })));
             const zip = new JSZip();
             for (const song of songsDatabase) {
-                const r = await fetch('Chansons/' + encodeURIComponent(song.filename));
+                const r = await fetch('Chansons/' + encPath(song.filename));
                 if (!r.ok) throw new Error(song.filename);
                 zip.file(song.filename, await r.arrayBuffer());
             }
@@ -2556,6 +2575,7 @@
         .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'data-label', 'aria-label'] });
 
     const pdfButton = syncEl('button', { type: 'button', textContent: 'PDF', title: 'Ouvrir un PDF', className: 'bg-sky-500 text-white p-2 rounded-xl shadow-sm', onclick: () => fallbackFileInput.click() });
+    pdfButton.style.cssText = 'height:2rem;font-size:.7rem;font-weight:700;line-height:1';
     document.getElementById('syncBtn').after(pdfButton);
     const note = document.querySelector('#songContainer svg');
     if (note) {
@@ -2573,6 +2593,99 @@
     }
     document.documentElement.lang = lang === 'cz' ? 'cs' : lang;
     translate(document.body);
+
+    // ---------- Fichiers du dépôt ----------
+    var pdfPaths = [], curDir = '';
+    const TRASH = 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6';
+    const uploadInput = syncEl('input', { type: 'file', accept: '.txt,.pdf', multiple: true, hidden: true });
+    document.body.append(uploadInput);
+    const localCopies = new Map();   // PDF tout juste envoyés, pas encore publiés
+
+    function encPath(p) { return p.split('/').map(encodeURIComponent).join('/'); }
+    function repoUrl(path) {
+        const { owner, repo, dir } = ghRepoInfo();
+        return `https://api.github.com/repos/${owner}/${repo}/contents/` + encPath((dir ? dir + '/' : '') + 'Chansons/' + path);
+    }
+    async function repoSha(url) {
+        const r = await fetch(url, { headers: ghHeaders(), cache: 'no-store' });
+        if (r.status === 404) return null;
+        if (!r.ok) throw await ghError(r);
+        return (await r.json()).sha;
+    }
+    async function repoWrite(url, method, body) {
+        const r = await fetch(url, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body) });
+        if (!r.ok) throw await ghError(r);
+    }
+    async function identified() { if (!ghToken) await toggleGithubAuth(); return !!ghToken; }
+
+    async function deleteFromRepo(path) {
+        try {
+            if (!await identified()) return;
+            if (!await askConfirm(tr('Supprimer du dépôt'), `${tr('Effacer définitivement')} « ${path} » ?`, tr('Supprimer'))) return;
+            const url = repoUrl(path), sha = await repoSha(url);
+            if (sha) await repoWrite(url, 'DELETE', { message: 'Suppression : ' + path, sha });
+            pdfPaths = pdfPaths.filter(p => p !== path);
+            const i = songsDatabase.findIndex(x => x.online && x.filename === path);
+            if (i >= 0) {
+                const [gone] = songsDatabase.splice(i, 1);
+                songsDatabase.forEach((x, n) => x._dbIndex = n);
+                refreshSongSelect();
+                if (gone === currentSong && songsDatabase.length) loadSong(songsDatabase[0]);
+                else if (currentSong) songSelect.value = String(currentSong._dbIndex);
+            }
+            showResults();
+        } catch (err) { showAlert(tr('Suppression impossible'), err.message || String(err)); }
+    }
+
+    uploadInput.onchange = async () => {
+        const files = [...uploadInput.files];
+        uploadInput.value = '';
+        try {
+            if (!files.length || !await identified()) return;
+            for (const file of files) {
+                const path = curDir + file.name.normalize('NFC');
+                const url = repoUrl(path), sha = await repoSha(url);
+                if (sha && !await askConfirm(tr('Fichier existant'), `${tr('Remplacer')} « ${path} » ?`, tr('Remplacer'))) continue;
+                const data = await new Promise((ok, ko) => {
+                    const fr = new FileReader();
+                    fr.onload = () => ok(fr.result.split(',')[1] || ''); fr.onerror = ko;
+                    fr.readAsDataURL(file);
+                });
+                await repoWrite(url, 'PUT', Object.assign({ message: 'Envoi : ' + path, content: data }, sha ? { sha } : {}));
+                if (/\.pdf$/i.test(path)) {
+                    localCopies.set(path, file);
+                    if (!pdfPaths.includes(path)) pdfPaths.push(path);
+                } else {
+                    const song = Object.assign(parseSongText(file.name, await file.text()), { filename: path, online: true });
+                    const i = songsDatabase.findIndex(x => x.filename === path);
+                    if (i >= 0) songsDatabase[i] = song; else songsDatabase.push(song);
+                    songsDatabase.forEach((x, n) => x._dbIndex = n);
+                    refreshSongSelect();
+                    if (currentSong && currentSong.filename === path) loadSong(song);
+                    else if (currentSong) songSelect.value = String(currentSong._dbIndex);
+                }
+                syncToast(`${path} : ${tr('envoyé vers le dépôt.')}`);
+            }
+            showResults();
+        } catch (err) { showAlert(tr('Envoi impossible'), err.message || String(err)); }
+    };
+
+    async function openRepoPdf(path) {
+        hideResults();
+        try {
+            let file = localCopies.get(path);
+            if (!file) {
+                const r = await fetch('Chansons/' + encPath(path), { cache: 'no-store' });
+                if (!r.ok) throw new Error(path);
+                file = new File([await r.blob()], path.split('/').pop());
+            }
+            await openPdf(file);
+        } catch (err) { showAlert('PDF', err.message || String(err)); }
+    }
+    TEXTS.push(['Dossier parent', 'Nadřazená složka', 'Parent folder'], ['Envoyer vers le dépôt', 'Nahrát do repozitáře', 'Upload to repository'], ['Supprimer du dépôt', 'Smazat z repozitáře', 'Delete from repository'],
+        ['Effacer définitivement', 'Trvale smazat', 'Permanently delete'], ['Supprimer', 'Smazat', 'Delete'], ['Remplacer', 'Nahradit', 'Replace'], ['Fichier existant', 'Soubor existuje', 'File exists'],
+        ['envoyé vers le dépôt.', 'nahráno do repozitáře.', 'uploaded.'], ['Suppression impossible', 'Smazání selhalo', 'Delete failed'], ['Envoi impossible', 'Nahrání selhalo', 'Upload failed']);
+    TEXTS.slice(-10).forEach(t => BY_FR.set(t[0], t));
 </script>
 </body>
 </html>
