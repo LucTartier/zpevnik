@@ -13,7 +13,19 @@ jobs:
   index:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Récupérer le dépôt (SHA-1 ou SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          id=$(git -c http.extraheader="$hdr" ls-remote "$url" "$GITHUB_REF" | cut -f1)
+          if [ "${#id}" -eq 64 ]; then fmt=sha256; else fmt=sha1; fi
+          git init -q --object-format="$fmt" .
+          git remote add origin "$url"
+          git config http.extraheader "$hdr"
+          git fetch -q --depth=1 origin "$GITHUB_REF_NAME"
+          git checkout -q -B "$GITHUB_REF_NAME" FETCH_HEAD
 
       - name: Générer index.json et Chansons.zip
         run: |
@@ -39,4 +51,56 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.json Chansons.zip
-          git diff --staged --quiet || (git commit -m "Mise à jour de index.json et Chansons.zip" && git push)
+          git diff --staged --quiet || (git commit -m "Mise à jour de index.json et Chansons.zip" && git push origin "HEAD:$GITHUB_REF_NAME")
+
+  # Uniquement sur le site principal : publie le site avec la configuration Firebase tirée du secret.
+  publier:
+    needs: index
+    if: github.event.repository.name == 'chansons' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - name: Récupérer le dépôt (SHA-1 ou SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          id=$(git -c http.extraheader="$hdr" ls-remote "$url" "$GITHUB_REF" | cut -f1)
+          if [ "${#id}" -eq 64 ]; then fmt=sha256; else fmt=sha1; fi
+          git init -q --object-format="$fmt" .
+          git remote add origin "$url"
+          git config http.extraheader "$hdr"
+          git fetch -q --depth=1 origin "$GITHUB_REF_NAME"
+          git checkout -q -B "$GITHUB_REF_NAME" FETCH_HEAD
+
+      - name: Créer firebase-config.json à partir du secret
+        env:
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, re
+          texte = os.environ.get('FIREBASE_CONFIG', '')
+          config = dict(re.findall(r'''\b(apiKey|authDomain|databaseURL|projectId|appId)["']?\s*:\s*["']([^"']+)["']''', texte))
+          if 'apiKey' in config and 'databaseURL' in config:
+              with open('firebase-config.json', 'w', encoding='utf-8') as f:
+                  json.dump(config, f)
+          else:
+              print('::warning::Secret FIREBASE_CONFIG absent ou incomplet : synchronisation désactivée.')
+          EOF
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+      - id: deploiement
+        uses: actions/deploy-pages@v5
