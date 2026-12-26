@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.6 — généré le 2026-12-25 à 16:35 UTC -->
+<!-- Carnet de chants — version 1.61 — généré le 2026-12-26 à 04:31 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -553,12 +553,18 @@
         if (TAB_RE.test(line)) return false;
         const tokens = line.trim().split(/\s+/);
         if (tokens.length === 0 || tokens[0] === '') return false;
-        let valid = 0, total = 0;
+        let valid = 0, total = 0, ambiguous = 0, words = 0;
         tokens.forEach(t => {
             if (/^[|\-–—\/\\.:,;()*]+$/.test(t) || /^(x\d+|\d+x)$/i.test(t)) return;
             total++;
-            if (parseChordToken(t)) valid++;
+            // un accord commence par une majuscule : « a », « do », « si » sont des paroles
+            if (/^[(\[|:]*[A-Z]/.test(t) && parseChordToken(t)) {
+                valid++;
+                if (/^(A|Do|Re|Mi|Fa|La|Si)[,.!]?$/.test(t)) ambiguous++;
+            } else if (/^\p{L}+[,.!?]?$/u.test(t)) words++;
         });
+        // « A já », « Do lesa » : de simples mots au milieu d'un texte
+        if (words > 0 && valid === ambiguous) return false;
         return valid > 0 && (valid / total) >= 0.5;
     }
 
