@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.65 — généré le 2026-12-26 à 14:13 UTC -->
+<!-- Carnet de chants — version 1.66 — généré le 2026-12-26 à 14:34 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -99,6 +99,7 @@
     }
 
     #speedBlock.speed-hidden { display: none !important; }
+    body.is-scrolling #notationBlock, body.is-scrolling [data-hide-scroll] { display: none !important; }
 
     .paste-tip { display: none; }
     @media (hover: hover) {
@@ -194,7 +195,7 @@
             </div>
         </div>
         <!-- Notation glissante B / Si / H -->
-        <div class="flex items-center select-none">
+        <div id="notationBlock" class="flex items-center select-none">
             <span class="hidden sm:inline mr-2 text-xs text-slate-500">Notation :</span>
             <div class="inline-flex items-center bg-slate-100 dark:bg-slate-700 p-0.5 rounded-full text-xs font-bold cursor-pointer relative">
                 <span id="labelB" onclick="selectNotation('en')" class="px-2.5 py-0.5 z-10 text-amber-600 dark:text-amber-400 transition-colors">B</span>
@@ -216,7 +217,7 @@
             </svg>
         </button>
 
-        <div class="flex items-center bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl" title="Transposer (demi-tons)">
+        <div class="flex items-center bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl" title="Transposer (demi-tons)" data-hide-scroll>
             <span class="text-xs font-semibold pl-2 pr-0 text-slate-600 dark:text-slate-300">#/b</span>
             <button onclick="transpose(-1)" class="w-7 h-7 flex items-center justify-center bg-white dark:bg-slate-600 rounded-lg shadow-sm font-bold transition">-</button>
             <span id="transpositionValue" class="text-xs font-mono font-bold min-w-[1.5rem] px-0 text-center">0</span>
@@ -238,7 +239,7 @@
 
         <div id="speedBlock" class="flex items-center space-x-2 bg-slate-100 dark:bg-slate-700/60 px-3 py-1.5 rounded-xl">
             <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Vitesse</span>
-            <input type="range" id="scrollSpeed" min="0.5" max="4" step="0.5" value="1" class="w-40 accent-amber-500 cursor-pointer">
+            <input type="range" id="scrollSpeed" min="0.5" max="4" step="0.5" value="1" class="accent-amber-500 cursor-pointer" style="width: 15rem; max-width: calc(100vw - 8rem);">
         </div>
     </div>
 </header>
@@ -1922,9 +1923,12 @@
 
     // Au lancement du défilement : plein écran (si le navigateur le permet) et boutons du bas masqués
     var scrollHidBar = false;
+    // Si l'utilisateur touche lui-même la flèche, son choix est conservé à l'arrêt
+    document.getElementById('bottomBarToggle').addEventListener('click', () => { scrollHidBar = false; });
     function enterScrollView() {
-        scrollHidBar = true;
+        scrollHidBar = bottomBarVisible;   // faux si l'utilisateur les avait déjà masqués
         if (bottomBarVisible) toggleBottomBar();
+        document.body.classList.add('is-scrolling');
         const el = document.documentElement;
         const request = el.requestFullscreen || el.webkitRequestFullscreen;
         if (request && !document.fullscreenElement && !document.webkitFullscreenElement)
@@ -1984,6 +1988,7 @@
     }, true);
 
     function stopScrolling(keepSpeedHidden) {
+        document.body.classList.remove('is-scrolling');
         if (scrollHidBar) { scrollHidBar = false; if (!bottomBarVisible) toggleBottomBar(); }
         isAutoScrolling = false;
         if (autoScrollInterval) cancelAnimationFrame(autoScrollInterval);
