@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.61 — généré le 2026-12-26 à 04:31 UTC -->
+<!-- Carnet de chants — version 1.62 — généré le 2026-12-26 à 08:53 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -190,7 +190,7 @@
             </span>
             </span>
             <div class="min-w-0">
-                <h1 id="songTitle" class="text-lg font-bold tracking-tight truncate">Songbook Guitare</h1>
+                <h1 id="songTitle" class="text-lg font-bold tracking-tight truncate">Carnet de chants</h1>
                 <p id="songArtist" class="text-xs text-slate-500 dark:text-slate-400 truncate">Artiste inconnu</p>
                 <select id="songSelect" onchange="selectSong(this.value)" class="hidden w-40 sm:w-64 max-w-full text-sm font-bold bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-600 cursor-pointer" title="Choisir une chanson"></select>
             </div>
@@ -258,9 +258,10 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
                 </svg>
                 <p class="text-lg font-semibold font-sans mb-1">Aucune chanson sélectionnée</p>
+                <p class="text-sm font-sans mb-1"><a href="help.html" class="text-amber-600 dark:text-amber-400 underline">Aide</a></p>
                 <p class="text-sm font-sans mb-1">Cliquer sur <b>"Ouvrir Dossier"</b> ou <b>"En ligne"</b> ou coller votre fichier.txt.</p>
                 <p class="text-sm font-sans mb-1"><b>"Espace"</b> pour Défiler/Arrêter et <b>"Entrée"</b> pour Accélérer/Revenir.</p>
-                <p class="text-sm font-sans"><a href="index.html" download="Songbook_Guitare.html" class="text-amber-600 dark:text-amber-400 underline hover:text-amber-700 dark:hover:text-amber-300">Cliquer ce lien pour télécharger Songbook Guitare.</a></p>
+                <p class="text-sm font-sans"><a href="https://luctartier.github.io/chansons/Carnet.zip" download="Carnet.zip" class="text-amber-600 dark:text-amber-400 underline hover:text-amber-700 dark:hover:text-amber-300">Cliquer ce lien pour télécharger Carnet.zip.</a></p>
             </div>
         </div>
 
@@ -2536,11 +2537,12 @@
     // ---------- Langues ----------
     // [français, tchèque, anglais]
     const TEXTS = [
+        ['Aide', 'Nápověda', 'Help'], ['Cliquer ce lien pour télécharger Carnet.zip.', 'Kliknutím na tento odkaz stáhnete Carnet.zip.', 'Click this link to download Carnet.zip.'], ['Masquer accords', 'Skrýt akordy', 'Hide chords'], ['Afficher accords', 'Zobrazit akordy', 'Show chords'],
         ['Aucune chanson sélectionnée', 'Není vybrána žádná písnička', 'No song selected'],
         ['Cliquer sur', 'Klikněte na', 'Click'], ['"Ouvrir Dossier"', '"Otevřít složku"', '"Open folder"'], ['ou', 'nebo', 'or'],
         ['"En ligne"', '"Online"', '"Online"'], ['ou coller votre fichier.txt.', 'nebo vložte soubor .txt.', 'or paste your .txt file.'],
         ['"Espace"', '"Mezerník"', '"Space"'], ['pour Défiler/Arrêter et', 'pro spuštění/zastavení rolování a', 'to scroll/stop and'], ['"Entrée"', '"Enter"', '"Enter"'], ['pour Accélérer/Revenir.', 'pro zrychlení/návrat.', 'to speed up/go back.'],
-        ['Songbook Guitare', 'Zpěvník na kytaru', 'Guitar Songbook'], ['Artiste inconnu', 'Neznámý interpret', 'Unknown artist'],
+        ['Carnet de chants', 'Zpěvník na kytaru', 'Guitar Songbook'], ['Artiste inconnu', 'Neznámý interpret', 'Unknown artist'],
         ['En ligne', 'Online', 'Online'], ['Ouvrir Dossier', 'Otevřít složku', 'Open folder'], ['Accords', 'Akordy', 'Chords'], ['Vitesse', 'Rychlost', 'Speed'], ['Colonne(s)', 'Sloupce', 'Column(s)'], ['Notation :', 'Notace:', 'Notation:'],
         ['Aucun accord détecté.', 'Nebyly detekovány žádné akordy.', 'No chords detected.'],
         ['Choisir une chanson', 'Vybrat písničku', 'Choose a song'], ['Enregistrer le texte modifié', 'Uložit upravený text', 'Save edited text'], ['Transposer (demi-tons)', 'Transponovat (půltóny)', 'Transpose (semitones)'], ['Taille du texte', 'Velikost textu', 'Text size'],
