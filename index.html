@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.64 — généré le 2026-12-26 à 14:06 UTC -->
+<!-- Carnet de chants — version 1.65 — généré le 2026-12-26 à 14:13 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -98,9 +98,7 @@
         color: #94a3b8;
     }
 
-    @media (orientation: portrait) {
-        html.mobile-device #speedBlock.speed-hidden { display: none; }
-    }
+    #speedBlock.speed-hidden { display: none !important; }
 
     .paste-tip { display: none; }
     @media (hover: hover) {
@@ -413,11 +411,6 @@
     const scrollToggleBtn = document.getElementById('scrollToggle');
     const scrollIcon = document.getElementById('scrollIcon');
     const speedBlock = document.getElementById('speedBlock');
-    // Téléphone ou tablette, quelle que soit la taille de l'écran (les PC sont exclus)
-    if (/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent)
-        || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)   // iPad récent
-        || window.matchMedia('(pointer: coarse)').matches)
-        document.documentElement.classList.add('mobile-device');
     const ICON_PLAY = '<path d="M8 5v14l11-7z"/>';
     const ICON_PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
     const pickFolderBtn = document.getElementById('pickFolderBtn');
