@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.66 — généré le 2026-12-26 à 14:34 UTC -->
+<!-- Carnet de chants — version 1.7 — généré le 2026-12-26 à 17:50 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -2234,11 +2234,15 @@
         stopGroupListener = fb.onValue(fb.ref(fb.database, `${path}/current`),
             snap => receiveSong(snap.val()),
             err => showAlert("Synchronisation interrompue", err.message));
+        if (path.startsWith('playlists/'))
+            stopFilesListener = fb.onValue(fb.ref(fb.database, `${path}/files`), snap => applyPlaylist(snap.val()));
         syncToast(`Vous êtes dans le groupe de ${name}. Choisissez une chanson, puis touchez à nouveau l'icône pour la partager.`);
     }
 
     function leaveGroup() {
         if (stopGroupListener) stopGroupListener();
+        if (stopFilesListener) stopFilesListener();
+        stopFilesListener = null; picked = null; plDirty = false;
         group = stopGroupListener = null;
         const btn = document.getElementById('syncBtn');
         btn.classList.remove('in-group');
@@ -2261,7 +2265,7 @@
 
     async function receiveSong(data) {
         if (!data || data.client === syncClientId) return;
-        const song = songsDatabase.find(s => s.filename === data.file);
+        const song = songsDatabase.find(s => s.filename === data.file) || fullSongs().find(s => s.filename === data.file);
         if (!song) { showAlert("Chanson introuvable", `${data.by} a partagé « ${data.file} », absente de votre carnet.`); return; }
         if (currentSong && currentSong.content !== currentSong.savedContent &&
             !(await askConfirm("Modifications non enregistrées", `${data.by} partage une autre chanson. Abandonner vos modifications ?`, "Changer de chanson"))) return;
@@ -2285,6 +2289,7 @@
         #searchBar input[type=search], #searchBar select { font-size: .85rem; padding: .35rem .5rem; border: 1px solid #94a3b8; border-radius: .75rem; background: transparent; color: inherit; }
         #searchBar select option { color: #1e293b; }
         #plBtn { padding: .35rem .5rem; border-radius: .75rem; background: #0ea5e9; color: #fff; }
+        #uploadBtn.send { background: #22c55e; color: #fff; border-radius: .75rem; }
         #searchBtn svg { width: 1.5rem; height: 1.5rem; }
         #results .logo-wrap:not(.is-online) { display: none; }
         #plBtn.on { background: #f59e0b; }
@@ -2302,7 +2307,7 @@
     const plBtn = iconBtn('M4 6h12M4 11h12M4 16h7M18 14v7M14.500 17.500h7', 'Playlist', () => playlistPressed());
     plBtn.id = 'plBtn';
     head.append(carnetSelect, syncEl('small', { textContent: 'v' + version }),
-        iconBtn('M12 15V4M7 9l5-5 5 5M5 20h14', 'Envoyer vers le dépôt', () => uploadInput.click()),
+        Object.assign(iconBtn('M12 15V4M7 9l5-5 5 5M5 20h14', 'Envoyer vers le dépôt', () => playlistToSend() ? sendPlaylist() : uploadInput.click()), { id: 'uploadBtn' }),
         iconBtn('M3 6h6l2 2h10v11H3z', 'Ouvrir Dossier', () => { hideResults(); document.getElementById('pickFolderBtn').click(); }),
         plBtn,
         iconBtn('M6 6l12 12M18 6L6 18', 'Fermer', () => hideResults()));
@@ -2344,7 +2349,9 @@
         const q = fold(search.value);
         rows.textContent = '';
         plBtn.classList.toggle('on', !!picked);
-        const repo = !allSongs;
+        const list = picked ? fullSongs() : songsDatabase;   // en sélection : tout le dépôt ou tout le PDF
+        const repo = !pdfMode && (!allSongs || !!picked);
+        markSend();
         const inDir = path => q || !repo || path.slice(0, path.lastIndexOf('/') + 1) === curDir || !path.includes('/') && !curDir;
         const folderRow = (text, target) => {
             const r = syncEl('div', { className: 'lib-row' });
@@ -2353,7 +2360,7 @@
         };
         if (repo && !q) {
             if (curDir) folderRow('↑ ' + tr('Dossier parent'), curDir.replace(/[^/]+\/$/, ''));
-            const paths = songsDatabase.filter(x => x.online).map(x => x.filename).concat(pdfPaths);
+            const paths = list.filter(x => x.online).map(x => x.filename).concat(pdfPaths);
             new Set(paths.filter(p => p.startsWith(curDir) && p.slice(curDir.length).includes('/')).map(p => p.slice(curDir.length).split('/')[0]))
                 .forEach(name => folderRow('📁 ' + name, curDir + name + '/'));
         }
@@ -2364,7 +2371,7 @@
             if (!picked) r.append(iconBtn(TRASH, 'Supprimer du dépôt', () => deleteFromRepo(path)));
             rows.append(r);
         });
-        songsDatabase.filter(song => inDir(song.online ? song.filename : '') && fold(songLabel(song)).includes(q)).forEach(song => {
+        list.filter(song => inDir(song.online ? song.filename : '') && fold(songLabel(song)).includes(q)).forEach(song => {
             const row = syncEl('div', { className: 'lib-row' });
             let box;
             const label = syncEl('span', { textContent: songLabel(song), onclick: async () => {
@@ -2377,7 +2384,7 @@
                 iconBtn('M12 4v11M7 10l5 5 5-5M5 20h14', 'Télécharger', () => downloadSongText(song)));
             if (picked) {
                 box = syncEl('input', { type: 'checkbox', checked: picked.has(song.filename),
-                    onchange: () => box.checked ? picked.add(song.filename) : picked.delete(song.filename) });
+                    onchange: () => { box.checked ? picked.add(song.filename) : picked.delete(song.filename); plDirty = true; markSend(); } });
                 row.append(box);
             } else if (repo && song.online) {
                 row.append(iconBtn(TRASH, 'Supprimer du dépôt', () => deleteFromRepo(song.filename)));
@@ -2389,18 +2396,47 @@
     search.oninput = showResults;
 
     async function playlistPressed() {
-        if (allSongs) { hideResults(); syncToast('Quittez la playlist avant de la modifier.'); return; }
-        if (!picked) { picked = new Set(); plBtn.classList.add('on'); showResults(); return; }
-        if (picked.size) {
-            const name = (prompt(tr('Nom de la playlist')) || '').trim().slice(0, 40);
-            if (!name) return;   // la sélection est conservée
-            try {
-                await initFirebase();
-                await fb.set(fb.ref(fb.database, `playlists/${carnet}/${fbKey(name)}`), { name, files: [...picked], updatedAt: fb.serverTimestamp() });
-                syncToast(`Playlist « ${name} » enregistrée.`);
-            } catch (err) { showAlert('Enregistrement impossible', err.message || String(err)); return; }
-        }
-        picked = null; plBtn.classList.remove('on'); hideResults();
+        plDirty = false;
+        if (picked) { picked = null; showResults(); return; }   // second appui : abandon de la sélection
+        picked = new Set(inPlaylist() ? songsDatabase.map(x => x.filename) : []);
+        showResults();
+    }
+
+    var pdfSongs = [], plDirty = false, stopFilesListener = null;
+    function inPlaylist() { return !!group && group.path.startsWith('playlists/'); }
+    function fullSongs() { return pdfMode ? pdfSongs : (allSongs || songsDatabase); }
+    function playlistToSend() { return !!picked && plDirty && picked.size > 0; }
+    // Le bouton d'envoi change de couleur quand il sert à envoyer la playlist
+    function markSend() {
+        const b = document.getElementById('uploadBtn');
+        b.classList.toggle('send', playlistToSend());
+        b.title = tr(playlistToSend() ? 'Envoyer la playlist' : 'Envoyer vers le dépôt');
+    }
+
+    async function sendPlaylist() {
+        const editing = inPlaylist();
+        const name = editing ? group.name : (prompt(tr('Nom de la playlist')) || '').trim().slice(0, 40);
+        if (!name) return;   // la sélection est conservée
+        const files = fullSongs().filter(x => picked.has(x.filename)).map(x => x.filename);
+        try {
+            await initFirebase();
+            // update : remplace la liste sans toucher à la chanson partagée
+            await fb.update(fb.ref(fb.database, editing ? group.path : `playlists/${carnet}/${fbKey(name)}`), { name, files, updatedAt: fb.serverTimestamp() });
+            picked = null; plDirty = false; plBtn.classList.remove('on'); markSend(); hideResults();
+            syncToast(`Playlist « ${name} » enregistrée.`);
+        } catch (err) { hideResults(); showAlert('Enregistrement impossible', err.message || String(err)); }
+    }
+
+    // La liste change chez tous les inscrits ; la chanson affichée reste la même
+    function applyPlaylist(files) {
+        if (!files) return;
+        const songs = fullSongs().filter(x => files.includes(x.filename));
+        if (!songs.length) return;
+        songsDatabase = songs;
+        songsDatabase.forEach((x, n) => x._dbIndex = n);
+        refreshSongSelect();
+        if (currentSong) songSelect.value = songs.includes(currentSong) ? String(currentSong._dbIndex) : '';
+        if (!results.classList.contains('hidden')) showResults();
     }
     const fbKey = name => name.toLowerCase().replace(/[.#$\[\]\/]/g, '_');
 
@@ -2538,6 +2574,7 @@
             const before = allSongs || songsDatabase;
             allSongs = before; pdfMode = true; picked = null; plBtn.classList.remove('on');
             markIcon(true);
+            pdfSongs = songs;
             setSongs(songs);
             const name = file.name.normalize('NFC').replace(/\.pdf$/i, '').replace(/\s+/g, '');
             if (isLocalFile) return;
@@ -2545,7 +2582,9 @@
             const key = fbKey(name);
             const ref = fb.ref(fb.database, `playlists/${carnet}/${key}`);
             // update : conserve la chanson déjà partagée par les autres
-            await fb.update(ref, { name, files: songs.map(x => x.filename), updatedAt: fb.serverTimestamp() });
+            // la liste n'est créée que la première fois : une playlist modifiée est conservée
+            const old = (await fb.get(ref)).val();
+            await fb.update(ref, Object.assign({ name, updatedAt: fb.serverTimestamp() }, old && old.files ? {} : { files: songs.map(x => x.filename) }));
             joinGroup(key, name, 'user' + String(crypto.getRandomValues(new Uint16Array(1))[0] % 10000).padStart(4, '0'), `playlists/${carnet}/${key}`);
         } catch (err) { showAlert('PDF', err.message || String(err)); }
     }
@@ -2553,7 +2592,7 @@
     // ---------- Langues ----------
     // [français, tchèque, anglais]
     const TEXTS = [
-        ['Aide', 'Nápověda', 'Help'], ['Cliquer ce lien pour télécharger Carnet.zip.', 'Kliknutím na tento odkaz stáhnete Carnet.zip.', 'Click this link to download Carnet.zip.'], ['Masquer accords', 'Skrýt akordy', 'Hide chords'], ['Afficher accords', 'Zobrazit akordy', 'Show chords'],
+        ['Aide', 'Nápověda', 'Help'], ['Envoyer la playlist', 'Odeslat playlist', 'Send playlist'], ['Cliquer ce lien pour télécharger Carnet.zip.', 'Kliknutím na tento odkaz stáhnete Carnet.zip.', 'Click this link to download Carnet.zip.'], ['Masquer accords', 'Skrýt akordy', 'Hide chords'], ['Afficher accords', 'Zobrazit akordy', 'Show chords'],
         ['Aucune chanson sélectionnée', 'Není vybrána žádná písnička', 'No song selected'],
         ['Cliquer sur', 'Klikněte na', 'Click'], ['"Ouvrir Dossier"', '"Otevřít složku"', '"Open folder"'], ['ou', 'nebo', 'or'],
         ['"En ligne"', '"Online"', '"Online"'], ['ou coller votre fichier.txt.', 'nebo vložte soubor .txt.', 'or paste your .txt file.'],
