@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.73 — généré le 2026-12-27 à 16:12 UTC -->
+<!-- Carnet de chants — version 1.74 — généré le 2026-12-27 à 20:16 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -99,6 +99,7 @@
     }
 
     #speedBlock.speed-hidden { display: none !important; }
+    @media (orientation: portrait) { html.phone body.is-scrolling #songTitle, html.phone body.is-scrolling #songArtist { display: none !important; } }
     body.is-scrolling #notationBlock, body.is-scrolling [data-hide-scroll] { display: none !important; }
 
     .paste-tip { display: none; }
@@ -1994,6 +1995,9 @@
     }, true);
 
     function stopScrolling(keepSpeedHidden) {
+        scrollIcon.setAttribute('viewBox', '0 0 24 24');
+        scrollIcon.style.width = '';
+        scrollIcon.style.margin = '';
         document.body.classList.remove('is-scrolling');
         if (scrollHidBar) { scrollHidBar = false; if (keepSpeedHidden !== true && !bottomBarVisible) toggleBottomBar(); }   // fin de chanson : les boutons restent masqués
         isAutoScrolling = false;
@@ -2820,7 +2824,10 @@
     // ---------- Valeur de la vitesse : 1 à 8 ----------
     function speedLevel() { return Math.round(parseFloat(scrollSpeedInput.value) * 2); }
     function showSpeedOnButton() {
-        scrollIcon.innerHTML = `<text x="12" y="18.5" text-anchor="middle" font-size="19" font-weight="800">${speedLevel()}</text>`;
+        scrollIcon.setAttribute('viewBox', '0 0 30 24');
+        scrollIcon.style.width = '1.6rem';
+        scrollIcon.style.margin = '0 -.175rem';   // le bouton garde sa largeur
+        scrollIcon.innerHTML = `<path d="M1 5h4v14H1zM8 5h4v14H8z"/><text x="22" y="18.5" text-anchor="middle" font-size="19" font-weight="800">${speedLevel()}</text>`;
     }
     const speedTip = document.createElement('div');
     speedTip.id = 'speedTip';
@@ -2839,6 +2846,11 @@
         speedTipTimer = setTimeout(() => speedTip.style.display = 'none', 1200);
     }
     scrollSpeedInput.addEventListener('input', () => speedChanged(scrollSpeedInput));
+
+    // Téléphone : écran tactile dont le petit côté fait moins de 600 px, ou navigateur mobile (hors tablettes)
+    if (/iPhone|iPod|Android.+Mobile|Mobile.+Firefox/i.test(navigator.userAgent) && !/iPad|Tablet/i.test(navigator.userAgent)
+        || (window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600))
+        document.documentElement.classList.add('phone');
 </script>
 </body>
 </html>
