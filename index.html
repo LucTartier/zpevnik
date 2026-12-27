@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.7 — généré le 2026-12-26 à 17:50 UTC -->
+<!-- Carnet de chants — version 1.71 — généré le 2026-12-27 à 07:43 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -1748,7 +1748,8 @@
 
     async function processFileList(files) {
         const pdf = files.find(f => /\.pdf$/i.test(f.name));
-        if (pdf) return openPdf(pdf);
+        const share = pdfShare; pdfShare = false;
+        if (pdf) return openPdf(pdf, share);
         if (pdfMode) closePdf();
         const newSongs = [];
         for (let file of files) {
@@ -1938,7 +1939,7 @@
     function startScrolling() {
         if (autoScrollInterval) cancelAnimationFrame(autoScrollInterval);
         let pos = songContainer.scrollTop;
-        let last = null;
+        let last = null, lastTop = -1, movedAt = 0;
         const step = (ts) => {
             if (!isAutoScrolling) return;
             if (last === null) last = ts;
@@ -1948,7 +1949,10 @@
             if (Math.abs(songContainer.scrollTop - pos) > 2) pos = songContainer.scrollTop;
             pos += parseFloat(scrollSpeedInput.value) * dt / 120;
             songContainer.scrollTop = pos;
-            if (songContainer.scrollTop + songContainer.clientHeight >= songContainer.scrollHeight - 5) { stopScrolling(true); return; }
+            if (Math.abs(songContainer.scrollTop - lastTop) >= 1) { lastTop = songContainer.scrollTop; movedAt = ts; }
+            const left = songContainer.scrollHeight - songContainer.clientHeight - songContainer.scrollTop;
+            // certains téléphones s'arrêtent à quelques pixels de la fin calculée
+            if (left <= 5 || (ts - movedAt > 2000 && left <= 80)) { stopScrolling(true); return; }
             autoScrollInterval = requestAnimationFrame(step);
         };
         autoScrollInterval = requestAnimationFrame(step);
@@ -2290,6 +2294,19 @@
         #searchBar select option { color: #1e293b; }
         #plBtn { padding: .35rem .5rem; border-radius: .75rem; background: #0ea5e9; color: #fff; }
         #uploadBtn.send { background: #22c55e; color: #fff; border-radius: .75rem; }
+        header { padding-bottom: .25rem !important; }
+        @media (min-width: 640px) { header { padding-bottom: .375rem !important; } }
+        #bottomBar { padding-bottom: .25rem !important; }
+        .search-row { display: flex; align-items: center; gap: .5rem; }
+        .search-row input[type=search] { flex: 1; min-width: 0; }
+        #results .search-row button { margin-top: .5rem; width: 2.2rem; height: 2.2rem; border: 1px solid #64748b80; border-radius: .75rem; font-weight: 800; }
+        #results .search-row button.on { background: #22c55e; color: #fff; }
+        #results .search-row button.hidden, .search-row input.hidden { display: none; }
+        .search-row input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin: .5rem .5rem 0; }
+        .pl-row { display: flex; gap: .4rem; }
+        #syncDialog .pl-row button.permanent { background: #16a34a; }
+        #syncDialog .pl-row button.pl-del { width: auto; flex: none; background: transparent; color: inherit; }
+        .pl-del svg { width: 1.2rem; height: 1.2rem; }
         #searchBtn svg { width: 1.5rem; height: 1.5rem; }
         #results .logo-wrap:not(.is-online) { display: none; }
         #plBtn.on { background: #f59e0b; }
@@ -2313,7 +2330,14 @@
         iconBtn('M6 6l12 12M18 6L6 18', 'Fermer', () => hideResults()));
     const search = syncEl('input', { type: 'search', placeholder: 'Rechercher…' });
     const rows = syncEl('div');
-    results.append(head, search, rows);
+    const searchRow = syncEl('div', { className: 'search-row' });
+    const permBtn = syncEl('button', { type: 'button', textContent: 'P', title: 'Permanente', className: 'hidden', onclick: () => { plPermanent = !plPermanent; plDirty = true; markSend(); } });
+    const allBox = syncEl('input', { type: 'checkbox', title: 'Tout sélectionner', className: 'hidden', onchange: () => {
+        if (allBox.checked) playlistBase().forEach(f => picked.add(f)); else picked.clear();
+        plDirty = true; showResults();
+    } });
+    searchRow.append(search, permBtn, allBox);
+    results.append(head, searchRow, rows);
     results.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') hideResults(); });
     document.body.append(results);
     // La loupe prend la place des notes en haut à gauche ; le téléchargement passe dans la recherche
@@ -2395,9 +2419,13 @@
     }
     search.oninput = showResults;
 
+    function playlistBase() { return (inPlaylist() ? songsDatabase : fullSongs()).map(x => x.filename); }
+    var plPermanent = false, pdfShare = false;
     async function playlistPressed() {
         plDirty = false;
         if (picked) { picked = null; showResults(); return; }   // second appui : abandon de la sélection
+        plPermanent = false;
+        if (inPlaylist()) try { plPermanent = !!(await fb.get(fb.ref(fb.database, group.path + '/permanent'))).val(); } catch (e) {}
         picked = new Set(inPlaylist() ? songsDatabase.map(x => x.filename) : []);
         showResults();
     }
@@ -2410,6 +2438,12 @@
     function markSend() {
         const b = document.getElementById('uploadBtn');
         b.classList.toggle('send', playlistToSend());
+        permBtn.classList.toggle('hidden', !picked);
+        allBox.classList.toggle('hidden', !picked);
+        permBtn.classList.toggle('on', plPermanent);
+        permBtn.setAttribute('aria-pressed', plPermanent);
+        const base = picked ? playlistBase() : [];
+        allBox.checked = base.length > 0 && base.every(f => picked.has(f));
         b.title = tr(playlistToSend() ? 'Envoyer la playlist' : 'Envoyer vers le dépôt');
     }
 
@@ -2421,7 +2455,7 @@
         try {
             await initFirebase();
             // update : remplace la liste sans toucher à la chanson partagée
-            await fb.update(fb.ref(fb.database, editing ? group.path : `playlists/${carnet}/${fbKey(name)}`), { name, files, updatedAt: fb.serverTimestamp() });
+            await fb.update(fb.ref(fb.database, editing ? group.path : `playlists/${carnet}/${fbKey(name)}`), { name, files, permanent: plPermanent, updatedAt: fb.serverTimestamp() });
             picked = null; plDirty = false; plBtn.classList.remove('on'); markSend(); hideResults();
             syncToast(`Playlist « ${name} » enregistrée.`);
         } catch (err) { hideResults(); showAlert('Enregistrement impossible', err.message || String(err)); }
@@ -2446,17 +2480,34 @@
         list.textContent = 'Recherche des playlists…';
         try {
             const all = (await fb.get(fb.ref(fb.database, 'playlists/' + carnet))).val() || {};
-            list.textContent = Object.keys(all).length ? '' : 'Aucune playlist.';
-            Object.entries(all).forEach(([key, pl]) => list.append(syncEl('button', { type: 'button', textContent: pl.name, onclick: () => {
-                const songs = songsDatabase.filter(x => (pl.files || []).includes(x.filename));
-                if (!songs.length) { showAlert('Playlist vide', 'Aucune de ses chansons n\'est dans ce carnet.'); return; }
-                try { localStorage.setItem('songbook_prenom', me); } catch (e) {}
-                box.remove();
-                picked = null; plBtn.classList.remove('on');
-                allSongs = songsDatabase;
-                setSongs(songs);
-                joinGroup(key, pl.name, me, `playlists/${carnet}/${key}`);
-            } })));
+            list.textContent = '';
+            const none = () => { if (!list.querySelector('.pl-row')) box.remove(), syncToast(tr('Aucune playlist.')); };
+            for (const [key, pl] of Object.entries(all)) {
+                const path = `playlists/${carnet}/${key}`;
+                // une playlist éphémère est effacée après 12 h sans activité
+                if (!pl.permanent && Date.now() - pl.updatedAt >= GROUP_MAX_AGE) { fb.remove(fb.ref(fb.database, path)).catch(() => {}); continue; }
+                if (!pl.files) continue;
+                const row = syncEl('div', { className: 'pl-row' });
+                const join = syncEl('button', { type: 'button', textContent: pl.name, className: pl.permanent ? 'permanent' : '', onclick: () => {
+                    const songs = songsDatabase.filter(x => pl.files.includes(x.filename));
+                    if (!songs.length) { showAlert('Playlist vide', 'Aucune de ses chansons n\'est dans ce carnet.'); return; }
+                    try { localStorage.setItem('songbook_prenom', me); } catch (e) {}
+                    box.remove();
+                    picked = null; plBtn.classList.remove('on');
+                    allSongs = songsDatabase;
+                    setSongs(songs);
+                    joinGroup(key, pl.name, me, path);
+                } });
+                const del = iconBtn(TRASH, 'Supprimer la playlist', async () => {
+                    if (!await askConfirm(tr('Supprimer la playlist'), `${tr('Effacer définitivement')} « ${pl.name} » ?`, tr('Supprimer'))) return;
+                    try { await fb.remove(fb.ref(fb.database, path)); row.remove(); none(); }
+                    catch (err) { showAlert(tr('Suppression impossible'), err.message); }
+                });
+                del.className = 'pl-del';
+                row.append(join, del);
+                list.append(row);
+            }
+            if (!list.children.length) list.textContent = 'Aucune playlist.';
         } catch (err) { list.textContent = 'Erreur : ' + err.message; }
     }
 
@@ -2564,7 +2615,7 @@
     document.addEventListener('pointerdown', e => { if (pdfMode && logoLink.contains(e.target)) e.stopImmediatePropagation(); }, true);
     function closePdf() { pdfMode = false; markIcon(false); }
 
-    async function openPdf(file) {
+    async function openPdf(file, share) {
         try {
             if (!window.pdfjsLib) await new Promise((ok, ko) => document.head.append(syncEl('script', { src: PDFJS + 'pdf.min.js', onload: ok, onerror: () => ko(new Error('pdf.js')) })));
             pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
@@ -2577,14 +2628,14 @@
             pdfSongs = songs;
             setSongs(songs);
             const name = file.name.normalize('NFC').replace(/\.pdf$/i, '').replace(/\s+/g, '');
-            if (isLocalFile) return;
+            if (!share || isLocalFile) return;
             await initFirebase();
             const key = fbKey(name);
             const ref = fb.ref(fb.database, `playlists/${carnet}/${key}`);
             // update : conserve la chanson déjà partagée par les autres
             // la liste n'est créée que la première fois : une playlist modifiée est conservée
             const old = (await fb.get(ref)).val();
-            await fb.update(ref, Object.assign({ name, updatedAt: fb.serverTimestamp() }, old && old.files ? {} : { files: songs.map(x => x.filename) }));
+            await fb.update(ref, Object.assign({ name, updatedAt: fb.serverTimestamp() }, old && old.files && (old.permanent || Date.now() - old.updatedAt < GROUP_MAX_AGE) ? {} : { files: songs.map(x => x.filename) }));
             joinGroup(key, name, 'user' + String(crypto.getRandomValues(new Uint16Array(1))[0] % 10000).padStart(4, '0'), `playlists/${carnet}/${key}`);
         } catch (err) { showAlert('PDF', err.message || String(err)); }
     }
@@ -2637,7 +2688,7 @@
     new MutationObserver(list => list.forEach(m => m.type === 'childList' ? m.addedNodes.forEach(translate) : translate(m.target)))
         .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'data-label', 'aria-label'] });
 
-    const pdfButton = syncEl('button', { type: 'button', textContent: 'PDF', title: 'Ouvrir un PDF', className: 'bg-sky-500 text-white p-2 rounded-xl shadow-sm', onclick: () => fallbackFileInput.click() });
+    const pdfButton = syncEl('button', { type: 'button', textContent: 'PDF', title: 'Ouvrir un PDF', className: 'bg-sky-500 text-white p-2 rounded-xl shadow-sm', onclick: () => { pdfShare = true; fallbackFileInput.click(); } });
     pdfButton.style.cssText = 'height:2rem;font-size:.7rem;font-weight:700;line-height:1';
     document.getElementById('syncBtn').after(pdfButton);
     const note = document.querySelector('#songContainer svg');
@@ -2742,7 +2793,7 @@
                 if (!r.ok) throw new Error(path);
                 file = new File([await r.blob()], path.split('/').pop());
             }
-            await openPdf(file);
+            await openPdf(file, true);
         } catch (err) { showAlert('PDF', err.message || String(err)); }
     }
     TEXTS.push(['Dossier parent', 'Nadřazená složka', 'Parent folder'], ['Envoyer vers le dépôt', 'Nahrát do repozitáře', 'Upload to repository'], ['Supprimer du dépôt', 'Smazat z repozitáře', 'Delete from repository'],
@@ -2751,6 +2802,18 @@
     TEXTS.slice(-10).forEach(t => BY_FR.set(t[0], t));
 
     if (window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 1366 && isSidebarVisible) toggleSidebar();
+
+    document.getElementById('pickFolderBtn').addEventListener('click', () => { pdfShare = false; }, true);
+    window.addEventListener('drop', () => { pdfShare = false; }, true);
+    document.getElementById('onlineFolderBtn').addEventListener('click', () => {
+        picked = null; plDirty = false; curDir = ''; plBtn.classList.remove('on'); markSend();
+        if (inPlaylist()) leaveGroup();
+        if (pdfMode) closePdf();
+        allSongs = null;
+    }, true);
+    TEXTS.push(['Permanente', 'Trvalý', 'Permanent'], ['Tout sélectionner', 'Vybrat vše', 'Select all'], ['Supprimer la playlist', 'Smazat playlist', 'Delete playlist']);
+    TEXTS.slice(-3).forEach(t => BY_FR.set(t[0], t));
+    translate(document.body);
 </script>
 </body>
 </html>
