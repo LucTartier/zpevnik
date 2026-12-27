@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.74 — généré le 2026-12-27 à 20:16 UTC -->
+<!-- Carnet de chants — version 1.75 — généré le 2026-12-27 à 20:57 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -210,13 +210,16 @@
     <!-- Contrôles de lecture (remontés en haut, compacts pour petits écrans) -->
     <div class="contents">
 
-        <button id="saveBtn" onclick="saveCurrentSong()" class="hidden items-center justify-center p-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl shadow-sm transition" title="Enregistrer le texte modifié">
+        <button id="saveBtn" onclick="saveCurrentSong()" class="hidden items-center justify-center p-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl shadow-sm transition" title="Enregistrer sur l'appareil">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
                 <polyline points="17 21 17 13 7 13 7 21"/>
                 <polyline points="7 3 7 8 15 8"/>
             </svg>
         </button>
+            <button id="sendSongBtn" onclick="sendSongToRepo()" class="hidden items-center justify-center p-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl shadow-sm transition" title="Envoyer sur le dépôt" aria-label="Envoyer sur le dépôt">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+            </button>
 
         <div class="flex items-center bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl" title="Transposer (demi-tons)" data-hide-scroll>
             <span class="text-xs font-semibold pl-2 pr-0 text-slate-600 dark:text-slate-300">#/b</span>
@@ -698,8 +701,12 @@
 
     function updateSaveButton() {
         const dirty = currentSong && currentSong.content !== currentSong.savedContent;
-        saveBtn.classList.toggle('hidden', !dirty);
-        saveBtn.classList.toggle('flex', !!dirty);
+        const show = !!(dirty || (currentSong && currentSong.toUpload));
+        [saveBtn, document.getElementById('sendSongBtn')].forEach(b => {
+            if (!b) return;
+            b.classList.toggle('hidden', !show);
+            b.classList.toggle('flex', show);
+        });
     }
 
     function downloadSongText(song) {
@@ -734,6 +741,7 @@
 
     let pasteCount = 0;
     async function pasteFromClipboard() {
+        if (transposedText !== null) return applyTransposed();
         let text;
         try {
             if (!navigator.clipboard || !navigator.clipboard.readText) {
@@ -772,21 +780,6 @@
         const song = currentSong;
         const wasPasted = !song.filename;
         let saved = false;
-        if (ghToken) {
-            if (wasPasted) {
-                const name = askPastedFileName();
-                if (!name) return;
-                song.filename = name;
-            }
-            try {
-                await githubSaveSong(song);
-                saved = true;
-            } catch (err) {
-                if (wasPasted) song.filename = '';
-                showAlert("Enregistrement GitHub impossible", (err && err.message) || String(err));
-                return;
-            }
-        }
         if (!saved && wasPasted && !window.showSaveFilePicker) {
             const name = askPastedFileName();
             if (!name) return;
@@ -798,7 +791,7 @@
                 saved = true;
             } else if (window.showSaveFilePicker) {
                 const h = await window.showSaveFilePicker({
-                    suggestedName: song.filename || (song.title + '.txt'),
+                    suggestedName: (song.filename || (song.title + '.txt')).split('/').pop(),
                     types: [{ description: 'Texte', accept: { 'text/plain': ['.txt'] } }]
                 });
                 await writeToHandle(h, song.content);
@@ -835,6 +828,7 @@
                 refreshSongSelect();
                 if (song._dbIndex >= 0) songSelect.value = String(song._dbIndex);
             }
+            currentSong.toUpload = true;   // la flèche reste disponible pour le dépôt
             updateSaveButton();
         }
     }
@@ -1871,6 +1865,7 @@
         transpositionOffset += delta;
         transValEl.textContent = (transpositionOffset > 0 ? '+' : '') + transpositionOffset;
         renderSongContent();
+        copyTransposed();
     }
 
     function changeFontSize(delta) {
@@ -1880,6 +1875,7 @@
 
     function loadSong(song) {
         currentSong = Object.assign({}, song);
+        setTransposed(null);
         currentSong.savedContent = song.unsaved ? null : currentSong.content;
         currentSong._dbIndex = songsDatabase.indexOf(song);
         if (currentSong._dbIndex >= 0) songSelect.value = String(currentSong._dbIndex);
@@ -2313,6 +2309,7 @@
         #syncDialog .pl-row button.permanent { background: #16a34a; }
         #syncDialog .pl-row button.pl-del { width: auto; flex: none; background: transparent; color: inherit; }
         .pl-del svg { width: 1.2rem; height: 1.2rem; }
+        #pasteBtn.transposed { box-shadow: 0 0 0 3px #ef4444; }
         #searchBtn svg { width: 1.5rem; height: 1.5rem; }
         #results .logo-wrap:not(.is-online) { display: none; }
         #plBtn.on { background: #f59e0b; }
@@ -2851,6 +2848,76 @@
     if (/iPhone|iPod|Android.+Mobile|Mobile.+Firefox/i.test(navigator.userAgent) && !/iPad|Tablet/i.test(navigator.userAgent)
         || (window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600))
         document.documentElement.classList.add('phone');
+
+    // ---------- Texte transposé ----------
+    var transposedText = null;
+    function setTransposed(text) {
+        transposedText = text;
+        pasteBtn && pasteBtn.classList.toggle('transposed', text !== null);
+    }
+    function copyTransposed() {
+        const mode = currentSong.notation;
+        const shown = tok => { const p = parseChordToken(tok); return p && p.pre + chordInfo(p, transpositionOffset, mode).display + p.post; };
+        const text = currentSong.content.split('\n').map(raw => {
+            const end = raw.endsWith('\r') ? '\r' : '', line = end ? raw.slice(0, -1) : raw;
+            if (SECTION_RE.test(line) || TAB_RE.test(line)) return raw;
+            if (isChordLine(line))
+                return mapChordLine(line, tok => { const t = shown(tok); return t ? { plain: t, html: t } : null; }, x => x) + end;
+            return raw.replace(/\[([^\]]+)\]/g, (m, c) => { const t = shown(c.trim()); return t ? '[' + t + ']' : m; });
+        }).join('\n');
+        setTransposed(text);
+        navigator.clipboard?.writeText(text).catch(() => {});
+    }
+    function applyTransposed() {
+        // même titre et même auteur : seuls les accords changent
+        currentSong.content = transposedText;
+        currentSong.savedContent = null;
+        setTransposed(null);
+        transpositionOffset = 0;
+        transValEl.textContent = '0';
+        chordVariantSelections = {};
+        renderSongContent();
+        updateSaveButton();
+    }
+
+    // ---------- Envoi de la chanson sur le dépôt ----------
+    async function sendSongToRepo() {
+        if (!currentSong) return;
+        if (isLocalFile) { showAlert(tr('Envoi impossible'), tr('La page est ouverte depuis un fichier local.')); return; }
+        const song = currentSong, old = song.filename || '';
+        try {
+            if (!await identified()) return;
+            const folder = old ? old.slice(0, old.lastIndexOf('/') + 1) : curDir;
+            let name = prompt(tr('Nom du fichier sur le dépôt (sans .txt) :'), old.split('/').pop().replace(/\.txt$/i, ''));
+            if (name === null) return;
+            name = name.trim().replace(/[\\/:*?"<>|]/g, '').replace(/\.txt$/i, '').replace(/\s+/g, '_').normalize('NFC');
+            if (!name) return;
+            const path = folder + name + '.txt';
+            const url = repoUrl(path), sha = await repoSha(url);
+            if (sha && !await askConfirm(tr('Fichier existant'), `${tr('Remplacer')} « ${path} » ?`, tr('Remplacer'))) return;
+            const content = song.content;
+            await repoWrite(url, 'PUT', Object.assign({ message: (sha ? 'Mise à jour : ' : 'Ajout : ') + path, content: ghB64(content) }, sha ? { sha } : {}));
+            const meta = path === old ? song : parseSongText(name + '.txt', content);
+            const entry = Object.assign(parseSongText(name + '.txt', content), { filename: path, online: true, title: meta.title, artist: meta.artist });
+            const i = songsDatabase.findIndex(x => x.filename === path || (!x.filename && x.id === song.id));
+            if (i >= 0) songsDatabase[i] = entry; else songsDatabase.push(entry);
+            songsDatabase.forEach((x, n) => x._dbIndex = n);
+            refreshSongSelect();
+            if (currentSong === song) {
+                Object.assign(song, { filename: path, title: meta.title, artist: meta.artist, savedContent: content, unsaved: false, toUpload: false, _dbIndex: entry._dbIndex });
+                songTitleEl.textContent = song.title;
+                songArtistEl.textContent = song.artist;
+                songSelect.value = String(entry._dbIndex);
+                updateSaveButton();
+            }
+            syncToast(`${path} : ${tr('envoyé vers le dépôt.')}`);
+        } catch (err) { showAlert(tr('Envoi impossible'), err.message || String(err)); }
+    }
+    TEXTS.push(["Enregistrer sur l'appareil", 'Uložit do zařízení', 'Save to device'], ['Envoyer sur le dépôt', 'Nahrát do repozitáře', 'Send to repository'],
+        ['Nom du fichier sur le dépôt (sans .txt) :', 'Název souboru v repozitáři (bez .txt):', 'File name in the repository (without .txt):'],
+        ['La page est ouverte depuis un fichier local.', 'Stránka je otevřena z místního souboru.', 'The page is opened from a local file.']);
+    TEXTS.slice(-4).forEach(t => BY_FR.set(t[0], t));
+    translate(document.body);
 </script>
 </body>
 </html>
