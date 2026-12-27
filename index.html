@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.72 — généré le 2026-12-27 à 08:52 UTC -->
+<!-- Carnet de chants — version 1.73 — généré le 2026-12-27 à 16:12 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -257,7 +257,8 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
                 </svg>
                 <p class="text-lg font-semibold font-sans mb-1">Aucune chanson sélectionnée</p>
-                <p class="text-sm font-sans mb-1"><a href="help.html" class="text-amber-600 dark:text-amber-400 underline">Aide</a></p>
+                <p class="text-sm font-sans mb-1"><a href="help.html" class="text-amber-600 dark:text-amber-400 underline">Aide Carnet</a></p>
+                <p class="text-sm font-sans mb-1"><a href="Help_Deploiement.html" target="_blank" rel="noopener" class="text-amber-600 dark:text-amber-400 underline">Aide déploiement</a></p>
                 <p class="text-sm font-sans mb-1">Cliquer sur <b>"Ouvrir Dossier"</b> ou <b>"En ligne"</b> ou coller votre fichier.txt.</p>
                 <p class="text-sm font-sans mb-1"><b>"Espace"</b> pour Défiler/Arrêter et <b>"Entrée"</b> pour Accélérer/Revenir.</p>
                 <p class="text-sm font-sans"><a href="https://luctartier.github.io/chansons/Carnet.zip" download="Carnet.zip" class="text-amber-600 dark:text-amber-400 underline hover:text-amber-700 dark:hover:text-amber-300">Cliquer ce lien pour télécharger Carnet.zip.</a></p>
@@ -1977,6 +1978,7 @@
         let v = parseFloat(scrollSpeedInput.value) + dir * step;
         v = Math.min(max, Math.max(min, v));
         scrollSpeedInput.value = v;
+        if (isAutoScrolling) showSpeedOnButton();
     }
 
     function openChordsWindow() {
@@ -2643,7 +2645,7 @@
     // ---------- Langues ----------
     // [français, tchèque, anglais]
     const TEXTS = [
-        ['Aide', 'Nápověda', 'Help'], ['Envoyer la playlist', 'Odeslat playlist', 'Send playlist'], ['Cliquer ce lien pour télécharger Carnet.zip.', 'Kliknutím na tento odkaz stáhnete Carnet.zip.', 'Click this link to download Carnet.zip.'], ['Masquer accords', 'Skrýt akordy', 'Hide chords'], ['Afficher accords', 'Zobrazit akordy', 'Show chords'],
+        ['Aide Carnet', 'Nápověda ke zpěvníku', 'Songbook help'], ['Aide déploiement', 'Nápověda k nasazení', 'Deployment help'], ['Envoyer la playlist', 'Odeslat playlist', 'Send playlist'], ['Cliquer ce lien pour télécharger Carnet.zip.', 'Kliknutím na tento odkaz stáhnete Carnet.zip.', 'Click this link to download Carnet.zip.'], ['Masquer accords', 'Skrýt akordy', 'Hide chords'], ['Afficher accords', 'Zobrazit akordy', 'Show chords'],
         ['Aucune chanson sélectionnée', 'Není vybrána žádná písnička', 'No song selected'],
         ['Cliquer sur', 'Klikněte na', 'Click'], ['"Ouvrir Dossier"', '"Otevřít složku"', '"Open folder"'], ['ou', 'nebo', 'or'],
         ['"En ligne"', '"Online"', '"Online"'], ['ou coller votre fichier.txt.', 'nebo vložte soubor .txt.', 'or paste your .txt file.'],
@@ -2837,7 +2839,6 @@
         speedTipTimer = setTimeout(() => speedTip.style.display = 'none', 1200);
     }
     scrollSpeedInput.addEventListener('input', () => speedChanged(scrollSpeedInput));
-    ['speedMinus', 'speedPlus'].forEach(id => document.getElementById(id).addEventListener('click', () => speedChanged(scrollSpeedInput)));
 </script>
 </body>
 </html>
