@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.71 — généré le 2026-12-27 à 07:43 UTC -->
+<!-- Carnet de chants — version 1.72 — généré le 2026-12-27 à 08:52 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -1910,7 +1910,7 @@
         isAutoScrolling = !isAutoScrolling;
         if (isAutoScrolling) {
             scrollToggleBtn.className = "flex items-center space-x-1.5 px-3.5 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-semibold shadow-sm transition";
-            scrollIcon.innerHTML = ICON_PAUSE;
+            showSpeedOnButton();
             speedBlock.classList.add('speed-hidden');
             speedPendingReveal = false;
             syncSpeedButtons(true);
@@ -1945,14 +1945,14 @@
             if (last === null) last = ts;
             const dt = Math.min(ts - last, 100);
             last = ts;
-            if (touching || performance.now() < holdUntil) { pos = songContainer.scrollTop; autoScrollInterval = requestAnimationFrame(step); return; }
+            if (touching || performance.now() < holdUntil) { movedAt = ts; pos = songContainer.scrollTop; autoScrollInterval = requestAnimationFrame(step); return; }
             if (Math.abs(songContainer.scrollTop - pos) > 2) pos = songContainer.scrollTop;
             pos += parseFloat(scrollSpeedInput.value) * dt / 120;
             songContainer.scrollTop = pos;
             if (Math.abs(songContainer.scrollTop - lastTop) >= 1) { lastTop = songContainer.scrollTop; movedAt = ts; }
             const left = songContainer.scrollHeight - songContainer.clientHeight - songContainer.scrollTop;
             // certains téléphones s'arrêtent à quelques pixels de la fin calculée
-            if (left <= 5 || (ts - movedAt > 2000 && left <= 80)) { stopScrolling(true); return; }
+            if (left <= 5 || ts - movedAt > 2000) { stopScrolling(true); return; }
             autoScrollInterval = requestAnimationFrame(step);
         };
         autoScrollInterval = requestAnimationFrame(step);
@@ -1993,7 +1993,7 @@
 
     function stopScrolling(keepSpeedHidden) {
         document.body.classList.remove('is-scrolling');
-        if (scrollHidBar) { scrollHidBar = false; if (!bottomBarVisible) toggleBottomBar(); }
+        if (scrollHidBar) { scrollHidBar = false; if (keepSpeedHidden !== true && !bottomBarVisible) toggleBottomBar(); }   // fin de chanson : les boutons restent masqués
         isAutoScrolling = false;
         if (autoScrollInterval) cancelAnimationFrame(autoScrollInterval);
         scrollToggleBtn.className = "flex items-center space-x-1.5 px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition";
@@ -2294,9 +2294,9 @@
         #searchBar select option { color: #1e293b; }
         #plBtn { padding: .35rem .5rem; border-radius: .75rem; background: #0ea5e9; color: #fff; }
         #uploadBtn.send { background: #22c55e; color: #fff; border-radius: .75rem; }
-        header { padding-bottom: .25rem !important; }
-        @media (min-width: 640px) { header { padding-bottom: .375rem !important; } }
-        #bottomBar { padding-bottom: .25rem !important; }
+        header { padding-top: .25rem !important; padding-bottom: .125rem !important; }
+        @media (min-width: 640px) { header { padding-top: .375rem !important; padding-bottom: .25rem !important; } }
+        #bottomBar { padding-top: .25rem !important; padding-bottom: .125rem !important; }
         .search-row { display: flex; align-items: center; gap: .5rem; }
         .search-row input[type=search] { flex: 1; min-width: 0; }
         #results .search-row button { margin-top: .5rem; width: 2.2rem; height: 2.2rem; border: 1px solid #64748b80; border-radius: .75rem; font-weight: 800; }
@@ -2814,6 +2814,30 @@
     TEXTS.push(['Permanente', 'Trvalý', 'Permanent'], ['Tout sélectionner', 'Vybrat vše', 'Select all'], ['Supprimer la playlist', 'Smazat playlist', 'Delete playlist']);
     TEXTS.slice(-3).forEach(t => BY_FR.set(t[0], t));
     translate(document.body);
+
+    // ---------- Valeur de la vitesse : 1 à 8 ----------
+    function speedLevel() { return Math.round(parseFloat(scrollSpeedInput.value) * 2); }
+    function showSpeedOnButton() {
+        scrollIcon.innerHTML = `<text x="12" y="18.5" text-anchor="middle" font-size="19" font-weight="800">${speedLevel()}</text>`;
+    }
+    const speedTip = document.createElement('div');
+    speedTip.id = 'speedTip';
+    speedTip.setAttribute('role', 'status');
+    speedTip.style.cssText = 'position:fixed;z-index:80;display:none;transform:translateX(-50%);pointer-events:none;background:#1e293b;color:#fff;font:700 1rem system-ui,sans-serif;padding:.2rem .7rem;border-radius:.6rem;box-shadow:0 4px 12px rgba(0,0,0,.3)';
+    document.body.append(speedTip);
+    let speedTipTimer = null;
+    function speedChanged(anchor) {
+        if (isAutoScrolling) showSpeedOnButton();
+        const r = (anchor.offsetParent ? anchor : scrollToggleBtn).getBoundingClientRect();
+        speedTip.textContent = speedLevel();
+        speedTip.style.left = (r.left + r.width / 2) + 'px';
+        speedTip.style.top = (r.bottom + 6) + 'px';
+        speedTip.style.display = 'block';
+        clearTimeout(speedTipTimer);
+        speedTipTimer = setTimeout(() => speedTip.style.display = 'none', 1200);
+    }
+    scrollSpeedInput.addEventListener('input', () => speedChanged(scrollSpeedInput));
+    ['speedMinus', 'speedPlus'].forEach(id => document.getElementById(id).addEventListener('click', () => speedChanged(scrollSpeedInput)));
 </script>
 </body>
 </html>
