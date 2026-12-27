@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.75 — généré le 2026-12-27 à 20:57 UTC -->
+<!-- Carnet de chants — version 1.76 — généré le 2026-12-27 à 21:13 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -100,6 +100,12 @@
 
     #speedBlock.speed-hidden { display: none !important; }
     @media (orientation: portrait) { html.phone body.is-scrolling #songTitle, html.phone body.is-scrolling #songArtist { display: none !important; } }
+    /* téléphone en portrait pendant le défilement : tout sur une seule ligne */
+    @media (orientation: portrait) {
+        html.phone body.is-scrolling header { flex-wrap: nowrap; justify-content: space-between; column-gap: .2rem; padding-left: .5rem !important; padding-right: .5rem !important; }
+        html.phone body.is-scrolling header #searchBtn ~ div { display: none; }
+        html.phone body.is-scrolling header > .contents > * { flex-shrink: 0; margin: 0; }
+    }
     body.is-scrolling #notationBlock, body.is-scrolling [data-hide-scroll] { display: none !important; }
 
     .paste-tip { display: none; }
